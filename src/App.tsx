@@ -1,5 +1,8 @@
+import MapView from "./components/MapView";
+import { places } from "./data/places";
+
 function App() {
-  return <h1>NYC Music Map</h1>;
+  return <MapView places={places} />;
 }
 
 export default App;
