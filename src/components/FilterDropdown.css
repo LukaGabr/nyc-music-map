@@ -1,10 +1,10 @@
 /* The popover is positioned against this box, right under the trigger. */
-.category-filter {
+.filter-dropdown {
   position: relative;
   margin-top: 16px;
 }
 
-.category-filter__label {
+.filter-dropdown__label {
   display: block;
   margin-bottom: 6px;
   font-family: var(--font-mono);
@@ -14,7 +14,7 @@
   color: var(--color-ink-muted);
 }
 
-.category-filter__trigger {
+.filter-dropdown__trigger {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -30,25 +30,25 @@
   text-align: left;
   cursor: pointer;
 }
-.category-filter__trigger:hover {
+.filter-dropdown__trigger:hover {
   background-color: var(--color-hover);
 }
-.category-filter__trigger:focus-visible {
+.filter-dropdown__trigger:focus-visible {
   outline: 2px solid var(--color-ink);
   outline-offset: -1px;
 }
 
-.category-filter__chevron {
+.filter-dropdown__chevron {
   flex-shrink: 0;
   color: var(--color-ink-muted);
 }
 /* Point the chevron up while open. */
-.category-filter__trigger[aria-expanded="true"] .category-filter__chevron {
+.filter-dropdown__trigger[aria-expanded="true"] .filter-dropdown__chevron {
   transform: rotate(180deg);
 }
 
 /* Note: no "display" here, because that would override the `hidden` attribute. */
-.category-filter__popover {
+.filter-dropdown__popover {
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
@@ -63,13 +63,13 @@
   box-shadow: 0 8px 24px color-mix(in srgb, var(--color-ink) 14%, transparent);
 }
 
-.category-filter__options {
+.filter-dropdown__options {
   margin: 0;
   padding: 0;
   border: none;
 }
 
-.category-filter__option {
+.filter-dropdown__option {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -79,27 +79,27 @@
   color: var(--color-ink);
   cursor: pointer;
 }
-.category-filter__option:hover {
+.filter-dropdown__option:hover {
   background-color: var(--color-hover);
 }
 /* Show the keyboard focus ring around the whole row, not just the small checkbox. */
-.category-filter__option:has(.category-filter__checkbox:focus-visible) {
+.filter-dropdown__option:has(.filter-dropdown__checkbox:focus-visible) {
   outline: 2px solid var(--color-ink);
   outline-offset: -2px;
 }
 
-.category-filter__checkbox {
+.filter-dropdown__checkbox {
   width: 16px;
   height: 16px;
   margin: 0;
   /* Native checkbox, tinted with the ink token. */
   accent-color: var(--color-ink);
 }
-.category-filter__checkbox:focus-visible {
+.filter-dropdown__checkbox:focus-visible {
   outline: none;
 }
 
-.category-filter__dot {
+.filter-dropdown__dot {
   flex-shrink: 0;
   width: 10px;
   height: 10px;
