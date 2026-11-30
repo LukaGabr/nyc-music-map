@@ -17,17 +17,6 @@ function SiteHeader({ mobileView, onMobileViewChange }: SiteHeaderProps) {
         NYC Music Map
       </h1>
 
-      <nav className="site-header__nav" aria-label="Main">
-        <ul className="site-header__nav-list">
-          <li>
-            {/* aria-current="page" tells screen readers "you are here". */}
-            <a className="site-header__nav-link" href="/" aria-current="page">
-              Explore the map
-            </a>
-          </li>
-        </ul>
-      </nav>
-
       {/* Phones only (hidden on desktop by CSS): switch between the map and the list.
           aria-pressed marks which of the two toggle buttons is on. */}
       <div className="view-toggle" role="group" aria-label="Show">
