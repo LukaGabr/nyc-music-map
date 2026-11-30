@@ -5,11 +5,7 @@ import Sidebar from "./components/Sidebar";
 import SiteHeader, { type MobileView } from "./components/SiteHeader";
 import { places } from "./data/places";
 import type { CoveredArea } from "./lib/coveredArea";
-import { filterByCategory } from "./lib/filterByCategory";
-import { filterByDecadeRange } from "./lib/filterByDecadeRange";
-import { filterByValues } from "./lib/filterByValues";
-import { filterPlaces, getPlaceGenres, type PlaceFilters } from "./lib/filterPlaces";
-import { searchPlaces } from "./lib/searchPlaces";
+import { filterPlaces, type PlaceFilters } from "./lib/filterPlaces";
 import { findSelectedPlace } from "./lib/selection";
 import { DECADES, type Decade, type Genre, type Place, type PlaceCategory } from "./types/place";
 import "./App.css";
@@ -31,39 +27,26 @@ function App() {
   // stored; the place itself is looked up from the data, so the two can never disagree.
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
 
-  // The search text, selected categories, selected genres and decade range, and the
-  // places that match all four, in four chained steps. Changing one filter re-runs only
-  // its own step and the steps after it. None re-run when something unrelated, like
-  // selecting a place, renders App, so the list and the map get the same array object
-  // back and don't redo work.
+  // The search text, selected categories, selected genres and decade range.
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<PlaceCategory[]>([]);
   const [selectedGenres, setSelectedGenres] = useState<Genre[]>([]);
   const [startDecade, setStartDecade] = useState<Decade>(FIRST_DECADE);
   const [endDecade, setEndDecade] = useState<Decade>(LAST_DECADE);
-  const searchedPlaces = useMemo(() => searchPlaces(places, searchQuery), [searchQuery]);
-  const categoryFilteredPlaces = useMemo(
-    () => filterByCategory(searchedPlaces, selectedCategories),
-    [searchedPlaces, selectedCategories],
-  );
-  const genreFilteredPlaces = useMemo(
-    () => filterByValues(categoryFilteredPlaces, selectedGenres, getPlaceGenres),
-    [categoryFilteredPlaces, selectedGenres],
-  );
-  const filteredPlaces = useMemo(
-    () => filterByDecadeRange(genreFilteredPlaces, startDecade, endDecade),
-    [genreFilteredPlaces, startDecade, endDecade],
+
+  // The filters as they are right now, in one object. useMemo keeps it the same object
+  // until one of the five values changes, so it's safe to use as a dependency below.
+  // Each change handler also copies it and replaces only the filter it changes, to check
+  // the next results before React re-renders.
+  const currentFilters = useMemo<PlaceFilters>(
+    () => ({ searchQuery, selectedCategories, selectedGenres, startDecade, endDecade }),
+    [searchQuery, selectedCategories, selectedGenres, startDecade, endDecade],
   );
 
-  // The filters as they are right now, in one object. Each change handler copies it and
-  // replaces only the filter it changes, to check the next results before React re-renders.
-  const currentFilters: PlaceFilters = {
-    searchQuery,
-    selectedCategories,
-    selectedGenres,
-    startDecade,
-    endDecade,
-  };
+  // The places that pass every filter. Re-runs only when a filter changes, not when
+  // something unrelated (like selecting a place) renders App, so the list and the map
+  // get the same array object back and don't redo work.
+  const filteredPlaces = useMemo(() => filterPlaces(places, currentFilters), [currentFilters]);
 
   // Derived, not stored: a place only counts as selected while it is in the results.
   // The map, the list and the card all use these, so they can never disagree.
