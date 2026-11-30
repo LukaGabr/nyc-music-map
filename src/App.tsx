@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import MapView from "./components/MapView";
 import PlaceCard from "./components/PlaceCard";
 import Sidebar from "./components/Sidebar";
 import SiteHeader, { type MobileView } from "./components/SiteHeader";
 import { places } from "./data/places";
 import type { CoveredArea } from "./lib/coveredArea";
+import { searchPlaces } from "./lib/searchPlaces";
+import { findSelectedPlace } from "./lib/selection";
 import "./App.css";
 
 // The card's latest measurement, tagged with the place it was measured for.
@@ -18,7 +20,17 @@ function App() {
   // map and the list (which change it) and the card (which shows it). Only the id is
   // stored; the place itself is looked up from the data, so the two can never disagree.
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
-  const selectedPlace = places.find((place) => place.id === selectedPlaceId);
+
+  // The search text, and the places that match it. useMemo re-runs the search only when
+  // the query changes, not on every render (e.g. selecting a place), so the list and the
+  // map get the same array object back and don't redo work.
+  const [searchQuery, setSearchQuery] = useState("");
+  const filteredPlaces = useMemo(() => searchPlaces(places, searchQuery), [searchQuery]);
+
+  // Derived, not stored: a place only counts as selected while it is in the results.
+  // The map, the list and the card all use these, so they can never disagree.
+  const selectedPlace = findSelectedPlace(filteredPlaces, selectedPlaceId);
+  const visibleSelectedPlaceId = selectedPlace?.id ?? null;
 
   // Which panel a phone shows. Ignored on desktop, where both are always visible.
   const [mobileView, setMobileView] = useState<MobileView>("map");
@@ -30,11 +42,23 @@ function App() {
   // When switching pins, the map would otherwise briefly see the previous card's size
   // and might move the map twice (once with the old size, once with the new one).
   const mapCoveredArea =
-    placeCardCoverage !== null && placeCardCoverage.placeId === selectedPlaceId
+    placeCardCoverage !== null && placeCardCoverage.placeId === visibleSelectedPlaceId
       ? placeCardCoverage.coveredArea
       : null;
 
   const closePlaceCard = () => setSelectedPlaceId(null);
+
+  // Changing the search also drops a selection the new results hide. Done here, in the
+  // event handler that causes it, not in a useEffect: the state is right in the same
+  // render, with no extra render. Without this, clearing the search would bring the old
+  // selection back, and the card would pop open and pull focus out of the search box.
+  const changeSearchQuery = (nextSearchQuery: string) => {
+    setSearchQuery(nextSearchQuery);
+    const nextFilteredPlaces = searchPlaces(places, nextSearchQuery);
+    if (findSelectedPlace(nextFilteredPlaces, selectedPlaceId) === undefined) {
+      setSelectedPlaceId(null);
+    }
+  };
 
   // Choosing a place in the list also switches a phone to the map, so the card and the
   // glide to the pin are visible. On desktop the map is always visible; no effect there.
@@ -49,16 +73,18 @@ function App() {
 
       <main className="app-layout__main">
         <Sidebar
-          places={places}
-          selectedPlaceId={selectedPlaceId}
+          places={filteredPlaces}
+          selectedPlaceId={visibleSelectedPlaceId}
           onSelectPlace={selectPlaceFromList}
+          searchQuery={searchQuery}
+          onSearchQueryChange={changeSearchQuery}
         />
 
         <section className="map-area" aria-label="Map">
           {/* A state setter never changes between renders, so it's a stable callback. */}
           <MapView
-            places={places}
-            selectedPlaceId={selectedPlaceId}
+            places={filteredPlaces}
+            selectedPlaceId={visibleSelectedPlaceId}
             onSelectPlace={setSelectedPlaceId}
             coveredArea={mapCoveredArea}
           />

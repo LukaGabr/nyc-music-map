@@ -2,15 +2,24 @@ import { useId } from "react";
 import { formatPlaceCount } from "../lib/placeFormatting";
 import type { Place } from "../types/place";
 import PlaceList from "./PlaceList";
+import SearchBox from "./SearchBox";
 import "./Sidebar.css";
 
 interface SidebarProps {
   places: Place[];
   selectedPlaceId: string | null;
   onSelectPlace: (placeId: string) => void;
+  searchQuery: string;
+  onSearchQueryChange: (searchQuery: string) => void;
 }
 
-function Sidebar({ places, selectedPlaceId, onSelectPlace }: SidebarProps) {
+function Sidebar({
+  places,
+  selectedPlaceId,
+  onSelectPlace,
+  searchQuery,
+  onSearchQueryChange,
+}: SidebarProps) {
   const titleId = useId();
 
   return (
@@ -22,15 +31,25 @@ function Sidebar({ places, selectedPlaceId, onSelectPlace }: SidebarProps) {
         <p className="sidebar__subtitle">The city is your record collection</p>
       </div>
 
-      {/* Search box and filters go here (next steps). */}
+      <div className="sidebar__search">
+        <SearchBox query={searchQuery} onQueryChange={onSearchQueryChange} />
+        {/* Filters go here (next step). */}
+      </div>
 
-      {/* aria-live: once filters exist, screen readers will hear the new count when it
-          changes. It does nothing while the count is static. */}
+      {/* aria-live: screen readers announce the new count as the search changes it. */}
       <p className="sidebar__count" aria-live="polite">
         {formatPlaceCount(places.length)}
       </p>
 
-      <PlaceList places={places} selectedPlaceId={selectedPlaceId} onSelectPlace={onSelectPlace} />
+      {places.length > 0 ? (
+        <PlaceList
+          places={places}
+          selectedPlaceId={selectedPlaceId}
+          onSelectPlace={onSelectPlace}
+        />
+      ) : (
+        <p className="sidebar__empty-message">No places match “{searchQuery.trim()}”.</p>
+      )}
     </section>
   );
 }

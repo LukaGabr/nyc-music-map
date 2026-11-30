@@ -28,6 +28,17 @@
   color: var(--color-ink-muted);
 }
 
+.sidebar__search {
+  padding: 0 24px 20px;
+}
+
+.sidebar__empty-message {
+  padding: 16px 24px;
+  font-size: 14px;
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+
 .sidebar__count {
   margin: 0 24px;
   padding: 16px 0 8px;
@@ -42,6 +53,14 @@
 @media (max-width: 640px) {
   .sidebar {
     border-right: none;
+  }
+
+  .sidebar__search {
+    padding: 0 16px 16px;
+  }
+
+  .sidebar__empty-message {
+    padding: 16px;
   }
 
   .sidebar__intro {

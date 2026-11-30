@@ -32,10 +32,11 @@ function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
     onClose();
   });
 
-  // Esc closes the card, wherever focus is on the page.
+  // Esc closes the card, wherever focus is on the page, unless something else (like the
+  // search box clearing its text) already handled that key press.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closeCard();
+      if (event.key === "Escape" && !event.defaultPrevented) closeCard();
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
@@ -79,13 +80,17 @@ function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
 
   // Move focus into the card when it opens, so keyboard and screen reader users land on
   // it (the <aside> is announced by its heading). When it closes, put focus back where
-  // it was before, instead of letting it fall to the top of the page.
+  // it was before, instead of letting it fall to the top of the page. Only if focus was
+  // actually lost (it falls to <body> when the focused card disappears): if the card
+  // closed because you typed in the search box, focus stays in the search box.
   useEffect(() => {
     const previouslyFocusedElement =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     cardRef.current?.focus({ preventScroll: true });
     return () => {
-      previouslyFocusedElement?.focus({ preventScroll: true });
+      const focusWasLost =
+        document.activeElement === null || document.activeElement === document.body;
+      if (focusWasLost) previouslyFocusedElement?.focus({ preventScroll: true });
     };
   }, []);
 
