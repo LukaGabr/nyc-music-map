@@ -207,9 +207,22 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
     if (!selectedPlace) return;
     const selectedPlaceLngLat: [number, number] = [selectedPlace.longitude, selectedPlace.latitude];
 
+    // MapLibre notices container size changes by itself, but only up to 50ms later.
+    // On a phone, choosing a place from the list shows the (previously hidden, 0×0) map
+    // and selects the place in the same moment, so this effect can run before MapLibre
+    // has caught up. If the canvas doesn't match its container yet, resize it now, so the
+    // math below uses the real map size.
+    const mapContainer = map.getContainer();
+    const mapCanvas = map.getCanvas();
+    if (
+      mapCanvas.clientWidth !== mapContainer.clientWidth ||
+      mapCanvas.clientHeight !== mapContainer.clientHeight
+    ) {
+      map.resize();
+    }
+
     // map.project turns a [longitude, latitude] into a pixel position on the map's canvas.
     // If that pixel is already well inside the uncovered part of the map, don't move.
-    const mapContainer = map.getContainer();
     const pinScreenPoint = map.project(selectedPlaceLngLat);
     const pinIsComfortablyVisible = isPointComfortablyVisible(
       pinScreenPoint,

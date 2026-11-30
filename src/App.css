@@ -1,0 +1,39 @@
+/* Page layout: navbar on top; below it, the sidebar on the left and the map on the right. */
+
+.app-layout {
+  display: grid;
+  /* Row 1: the navbar's own height. Row 2: everything left. minmax(0, 1fr) instead of
+     1fr lets the row shrink below its content, so inner parts scroll instead of the page. */
+  grid-template-rows: auto minmax(0, 1fr);
+  /* dvh = the visible height on phones, excluding the browser's address bar. */
+  height: 100dvh;
+}
+
+.app-layout__main {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  min-height: 0;
+}
+
+/* The details card is positioned inside this box, so it always sits over the map. */
+.map-area {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Phones: one panel at a time, chosen with the Map / List toggle in the navbar. */
+@media (max-width: 640px) {
+  .app-layout__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-layout[data-mobile-view="map"] .sidebar {
+    display: none;
+  }
+
+  .app-layout[data-mobile-view="list"] .map-area {
+    display: none;
+  }
+}

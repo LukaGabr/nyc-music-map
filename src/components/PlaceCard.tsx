@@ -45,24 +45,31 @@ function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
     onCoveredAreaChange(coveredArea);
   });
 
-  // Measure how much of the screen the card covers, and report it again whenever the
-  // card's size changes: content swaps, fonts finishing loading, window resizes that
-  // change its height, or crossing the mobile breakpoint (its width changes then).
-  // A ResizeObserver also reports once right after it starts observing.
+  // Measure how much of the map the card covers, and report it again whenever the card
+  // or the map area changes size: content swaps, fonts finishing loading, window
+  // resizes, or crossing the mobile breakpoint. A ResizeObserver also reports once right
+  // after it starts observing.
   useEffect(() => {
     const cardElement = cardRef.current;
-    if (!cardElement) return;
+    // The card is `position: absolute` inside the map area, which makes the map area its
+    // "offset parent": the box its position is measured from. So we measure against that
+    // box, not the window, and the sidebar and navbar are never counted as covered.
+    const mapAreaElement = cardElement?.offsetParent;
+    if (!cardElement || !(mapAreaElement instanceof HTMLElement)) return;
 
     const resizeObserver = new ResizeObserver(() => {
+      // offsetParent becomes null while the card is hidden (the phone's list view);
+      // keep the last measurement instead of reporting a meaningless zero-size box.
+      if (cardElement.offsetParent === null) return;
       reportCoveredArea(
         measureCoveredArea(
           cardElement.getBoundingClientRect(),
-          window.innerWidth,
-          window.innerHeight,
+          mapAreaElement.getBoundingClientRect(),
         ),
       );
     });
     resizeObserver.observe(cardElement);
+    resizeObserver.observe(mapAreaElement);
 
     return () => {
       resizeObserver.disconnect();

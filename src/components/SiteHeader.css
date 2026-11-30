@@ -1,0 +1,106 @@
+.site-header {
+  display: grid;
+  /* Title | centered nav | right side (view toggle on phones). Equal outer columns keep
+     the nav truly centered. */
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+  padding: 0 24px;
+  background-color: var(--color-paper);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.site-header__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.site-header__logo {
+  width: 22px;
+  height: 22px;
+  background-color: var(--color-ink);
+}
+
+.site-header__nav-list {
+  display: flex;
+  gap: 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.site-header__nav-link {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+  text-decoration: none;
+}
+.site-header__nav-link:hover {
+  color: var(--color-ink);
+}
+.site-header__nav-link[aria-current="page"] {
+  color: var(--color-accent);
+}
+.site-header__nav-link:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* Map / List toggle: phones only. */
+.view-toggle {
+  display: none;
+  justify-self: end;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  background-color: var(--color-surface);
+}
+
+.view-toggle__button {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+.view-toggle__button[aria-pressed="true"] {
+  background-color: var(--color-ink);
+  color: var(--color-surface);
+}
+.view-toggle__button:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .site-header {
+    grid-template-columns: 1fr auto;
+    height: 56px;
+    padding: 0 16px;
+  }
+
+  .site-header__title {
+    font-size: 16px;
+  }
+
+  /* With a single link to the page you're already on, the nav adds nothing on a
+     small screen; it comes back when there are more pages. */
+  .site-header__nav {
+    display: none;
+  }
+
+  .view-toggle {
+    display: flex;
+  }
+}

@@ -3,9 +3,44 @@ import { createTestPlace } from "../test/createTestPlace";
 import {
   formatArtists,
   formatDecadeSpan,
+  formatListNumber,
+  formatPlaceCount,
   formatSourceName,
   formatStreetAddress,
 } from "./placeFormatting";
+
+describe("formatListNumber", () => {
+  it("numbers the first item 01, not 00", () => {
+    expect(formatListNumber(0)).toBe("01");
+  });
+
+  it("pads single-digit numbers with a leading zero", () => {
+    expect(formatListNumber(8)).toBe("09");
+  });
+
+  // Boundary: the first number that needs no padding.
+  it("shows the tenth item as 10", () => {
+    expect(formatListNumber(9)).toBe("10");
+  });
+
+  it("grows to three digits for the hundredth item", () => {
+    expect(formatListNumber(99)).toBe("100");
+  });
+});
+
+describe("formatPlaceCount", () => {
+  it("uses the singular for exactly one place", () => {
+    expect(formatPlaceCount(1)).toBe("1 place");
+  });
+
+  it("uses the plural for several places", () => {
+    expect(formatPlaceCount(5)).toBe("5 places");
+  });
+
+  it("uses the plural for zero places", () => {
+    expect(formatPlaceCount(0)).toBe("0 places");
+  });
+});
 
 describe("formatArtists", () => {
   it("returns null when there are no artists", () => {

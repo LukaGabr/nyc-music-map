@@ -14,6 +14,17 @@ export function formatArtists(artists: string[], maximumShown = 2): string | nul
   return hiddenArtistCount > 0 ? `${shownArtists} +${hiddenArtistCount} more` : shownArtists;
 }
 
+// Position in a list as a two-digit label: index 0 → "01", index 9 → "10".
+// Lists of 100+ simply grow to three digits ("100").
+export function formatListNumber(listIndex: number): string {
+  return String(listIndex + 1).padStart(2, "0");
+}
+
+// "1 place", "5 places", "0 places".
+export function formatPlaceCount(placeCount: number): string {
+  return `${placeCount} ${placeCount === 1 ? "place" : "places"}`;
+}
+
 // "52 West 8th Street, New York, NY 10011" → "52 West 8th Street".
 export function formatStreetAddress(address: string): string | null {
   const streetAddress = address.split(",")[0].trim();

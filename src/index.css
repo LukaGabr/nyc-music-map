@@ -6,6 +6,8 @@
   --color-ink-muted: #55575d; /* secondary text (about 7:1 contrast on white) */
   --color-surface: #ffffff; /* cards and panels */
   --color-line: #dcdcd6; /* hairline borders */
+  --color-hover: #ecece8; /* background of a hovered row */
+  --color-highlight: #e6e6e0; /* background of the selected row */
 
   --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;

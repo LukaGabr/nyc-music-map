@@ -1,0 +1,76 @@
+/* The list scrolls on its own; the sidebar's title and count stay put above it. */
+.place-list {
+  flex: 1;
+  /* Lets this flex child shrink below its content height, so it can scroll. */
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 8px 16px;
+  list-style: none;
+}
+
+/* Smooth scrolling (used by scrollIntoView) only for people who haven't asked for
+   reduced motion; everyone else gets an instant jump. */
+@media (prefers-reduced-motion: no-preference) {
+  .place-list {
+    scroll-behavior: smooth;
+  }
+}
+
+.place-list__row {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.place-list__row:hover {
+  background-color: var(--color-hover);
+}
+.place-list__row[aria-current="true"] {
+  background-color: var(--color-highlight);
+}
+.place-list__row:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+}
+
+.place-list__number {
+  padding-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+/* Spans inside a button (only "inline" elements are allowed in a button), shown as blocks. */
+.place-list__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.place-list__name {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.place-list__meta {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--color-ink-muted);
+}
+
+.place-list__street {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
