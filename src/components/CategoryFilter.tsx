@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { formatFilterSummary } from "../lib/formatFilterSummary";
 import { CATEGORY_COLORS } from "../theme";
 import { CATEGORY_LABELS, PLACE_CATEGORIES, type PlaceCategory } from "../types/place";
 import "./CategoryFilter.css";
@@ -66,12 +67,11 @@ function CategoryFilter({ selectedCategories, onSelectedCategoriesChange }: Cate
     onSelectedCategoriesChange(nextSelectedCategories);
   };
 
-  const triggerText =
-    selectedCategories.length === 0
-      ? "All places"
-      : selectedCategories.length === 1
-        ? CATEGORY_LABELS[selectedCategories[0]]
-        : `${selectedCategories.length} categories`;
+  const triggerText = formatFilterSummary(
+    selectedCategories.map((category) => CATEGORY_LABELS[category]),
+    "All places",
+    "categories",
+  );
 
   return (
     // onKeyDown and onBlur on the wrapper hear events from the trigger and every checkbox.
