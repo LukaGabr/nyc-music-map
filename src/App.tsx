@@ -6,10 +6,11 @@ import SiteHeader, { type MobileView } from "./components/SiteHeader";
 import { places } from "./data/places";
 import type { CoveredArea } from "./lib/coveredArea";
 import { filterByCategory } from "./lib/filterByCategory";
+import { filterByDecadeRange } from "./lib/filterByDecadeRange";
 import { filterByValues } from "./lib/filterByValues";
 import { searchPlaces } from "./lib/searchPlaces";
 import { findSelectedPlace } from "./lib/selection";
-import type { Genre, Place, PlaceCategory } from "./types/place";
+import { DECADES, type Decade, type Genre, type Place, type PlaceCategory } from "./types/place";
 import "./App.css";
 
 // The card's latest measurement, tagged with the place it was measured for.
@@ -22,7 +23,13 @@ interface PlaceCardCoverage {
 // so it's the same function on every render and never needs to be a dependency.
 const getPlaceGenres = (place: Place) => place.genres;
 
-// All three filters in one go: search, then category, then genre (AND across filters).
+// The full span of decades: where the decade slider starts, and what filterByDecadeRange
+// treats as "no decade filter". Taken from the list, so adding a decade updates both.
+const FIRST_DECADE = DECADES[0];
+const LAST_DECADE = DECADES[DECADES.length - 1];
+
+// All four filters in one go: search, then category, then genre, then decade range
+// (AND across filters).
 // Used by the change handlers to check the NEXT results before React re-renders.
 // It only uses its arguments and module-level values (no state), so it lives here
 // outside App rather than inside it.
@@ -30,10 +37,17 @@ function filterPlaces(
   searchQuery: string,
   selectedCategories: readonly PlaceCategory[],
   selectedGenres: readonly Genre[],
+  startDecade: Decade,
+  endDecade: Decade,
 ): Place[] {
   const searchedPlaces = searchPlaces(places, searchQuery);
   const categoryFilteredPlaces = filterByCategory(searchedPlaces, selectedCategories);
-  return filterByValues(categoryFilteredPlaces, selectedGenres, getPlaceGenres);
+  const genreFilteredPlaces = filterByValues(
+    categoryFilteredPlaces,
+    selectedGenres,
+    getPlaceGenres,
+  );
+  return filterByDecadeRange(genreFilteredPlaces, startDecade, endDecade);
 }
 
 function App() {
@@ -42,21 +56,28 @@ function App() {
   // stored; the place itself is looked up from the data, so the two can never disagree.
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
 
-  // The search text, selected categories and selected genres, and the places that match
-  // all three, in three chained steps. Changing one filter re-runs only its own step and
-  // the steps after it. None re-run when something unrelated, like selecting a place,
-  // renders App, so the list and the map get the same array object back and don't redo work.
+  // The search text, selected categories, selected genres and decade range, and the
+  // places that match all four, in four chained steps. Changing one filter re-runs only
+  // its own step and the steps after it. None re-run when something unrelated, like
+  // selecting a place, renders App, so the list and the map get the same array object
+  // back and don't redo work.
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<PlaceCategory[]>([]);
   const [selectedGenres, setSelectedGenres] = useState<Genre[]>([]);
+  const [startDecade, setStartDecade] = useState<Decade>(FIRST_DECADE);
+  const [endDecade, setEndDecade] = useState<Decade>(LAST_DECADE);
   const searchedPlaces = useMemo(() => searchPlaces(places, searchQuery), [searchQuery]);
   const categoryFilteredPlaces = useMemo(
     () => filterByCategory(searchedPlaces, selectedCategories),
     [searchedPlaces, selectedCategories],
   );
-  const filteredPlaces = useMemo(
+  const genreFilteredPlaces = useMemo(
     () => filterByValues(categoryFilteredPlaces, selectedGenres, getPlaceGenres),
     [categoryFilteredPlaces, selectedGenres],
+  );
+  const filteredPlaces = useMemo(
+    () => filterByDecadeRange(genreFilteredPlaces, startDecade, endDecade),
+    [genreFilteredPlaces, startDecade, endDecade],
   );
 
   // Derived, not stored: a place only counts as selected while it is in the results.
@@ -90,21 +111,37 @@ function App() {
     }
   };
 
-  // Each handler checks the next results with all three filters: the one that changed
-  // gets its new value, the other two keep their current ones.
+  // Each handler checks the next results with all four filters: the one that changed
+  // gets its new value, the others keep their current ones.
   const changeSearchQuery = (nextSearchQuery: string) => {
     setSearchQuery(nextSearchQuery);
-    clearSelectionIfHidden(filterPlaces(nextSearchQuery, selectedCategories, selectedGenres));
+    clearSelectionIfHidden(
+      filterPlaces(nextSearchQuery, selectedCategories, selectedGenres, startDecade, endDecade),
+    );
   };
 
   const changeSelectedCategories = (nextSelectedCategories: PlaceCategory[]) => {
     setSelectedCategories(nextSelectedCategories);
-    clearSelectionIfHidden(filterPlaces(searchQuery, nextSelectedCategories, selectedGenres));
+    clearSelectionIfHidden(
+      filterPlaces(searchQuery, nextSelectedCategories, selectedGenres, startDecade, endDecade),
+    );
   };
 
   const changeSelectedGenres = (nextSelectedGenres: Genre[]) => {
     setSelectedGenres(nextSelectedGenres);
-    clearSelectionIfHidden(filterPlaces(searchQuery, selectedCategories, nextSelectedGenres));
+    clearSelectionIfHidden(
+      filterPlaces(searchQuery, selectedCategories, nextSelectedGenres, startDecade, endDecade),
+    );
+  };
+
+  // Both ends change together (one dot moved), so both are set in the same handler.
+  // React batches the two updates into a single re-render.
+  const changeDecadeRange = (nextStartDecade: Decade, nextEndDecade: Decade) => {
+    setStartDecade(nextStartDecade);
+    setEndDecade(nextEndDecade);
+    clearSelectionIfHidden(
+      filterPlaces(searchQuery, selectedCategories, selectedGenres, nextStartDecade, nextEndDecade),
+    );
   };
 
   // Choosing a place in the list also switches a phone to the map, so the card and the
@@ -129,6 +166,9 @@ function App() {
           onSelectedCategoriesChange={changeSelectedCategories}
           selectedGenres={selectedGenres}
           onSelectedGenresChange={changeSelectedGenres}
+          startDecade={startDecade}
+          endDecade={endDecade}
+          onDecadeRangeChange={changeDecadeRange}
         />
 
         <section className="map-area" aria-label="Map">

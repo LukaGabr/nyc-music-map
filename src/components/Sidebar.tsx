@@ -1,7 +1,8 @@
 import { useId } from "react";
 import { formatPlaceCount } from "../lib/placeFormatting";
-import type { Genre, Place, PlaceCategory } from "../types/place";
+import { DECADES, type Decade, type Genre, type Place, type PlaceCategory } from "../types/place";
 import CategoryFilter from "./CategoryFilter";
+import DecadeRangeSlider from "./DecadeRangeSlider";
 import GenreFilter from "./GenreFilter";
 import PlaceList from "./PlaceList";
 import SearchBox from "./SearchBox";
@@ -17,6 +18,9 @@ interface SidebarProps {
   onSelectedCategoriesChange: (selectedCategories: PlaceCategory[]) => void;
   selectedGenres: Genre[];
   onSelectedGenresChange: (selectedGenres: Genre[]) => void;
+  startDecade: Decade;
+  endDecade: Decade;
+  onDecadeRangeChange: (startDecade: Decade, endDecade: Decade) => void;
 }
 
 function Sidebar({
@@ -29,13 +33,20 @@ function Sidebar({
   onSelectedCategoriesChange,
   selectedGenres,
   onSelectedGenresChange,
+  startDecade,
+  endDecade,
+  onDecadeRangeChange,
 }: SidebarProps) {
   const titleId = useId();
 
   // The empty message names what's hiding the places: the search text, the filters,
   // or both. (Without this, a filter with no matches would read: No places match "".)
   const trimmedSearchQuery = searchQuery.trim();
-  const someFilterIsActive = selectedCategories.length > 0 || selectedGenres.length > 0;
+  // The decade range only filters when it's narrower than the full span of DECADES.
+  const decadeRangeIsActive =
+    startDecade !== DECADES[0] || endDecade !== DECADES[DECADES.length - 1];
+  const someFilterIsActive =
+    selectedCategories.length > 0 || selectedGenres.length > 0 || decadeRangeIsActive;
   const emptyMessage =
     trimmedSearchQuery === ""
       ? "No places match the selected filters."
@@ -61,6 +72,11 @@ function Sidebar({
         <GenreFilter
           selectedGenres={selectedGenres}
           onSelectedGenresChange={onSelectedGenresChange}
+        />
+        <DecadeRangeSlider
+          startDecade={startDecade}
+          endDecade={endDecade}
+          onDecadeRangeChange={onDecadeRangeChange}
         />
         {/* More filters go here (later steps). */}
       </div>
