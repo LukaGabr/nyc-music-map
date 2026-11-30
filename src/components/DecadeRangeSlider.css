@@ -1,0 +1,149 @@
+/* --dot-size is used both for the dots and to inset the drawn line by half a dot on each
+   side: a native range input's dot center never reaches the input's very edges, it stops
+   half a dot in. Insetting the line the same amount puts every tick under a dot center. */
+.decade-range-slider {
+  --dot-size: 16px;
+  margin-top: 16px;
+}
+
+.decade-range-slider__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.decade-range-slider__label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
+.decade-range-slider__value {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-ink);
+}
+
+/* The two inputs and the drawn line all sit in this box, on top of each other. */
+.decade-range-slider__control {
+  position: relative;
+  height: var(--dot-size);
+}
+
+.decade-range-slider__track {
+  position: absolute;
+  top: 50%;
+  right: calc(var(--dot-size) / 2);
+  left: calc(var(--dot-size) / 2);
+}
+
+.decade-range-slider__line {
+  position: absolute;
+  top: -1px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background-color: var(--color-line);
+}
+
+.decade-range-slider__selected-line {
+  position: absolute;
+  top: -1.5px;
+  height: 3px;
+  background-color: var(--color-ink);
+}
+
+.decade-range-slider__tick {
+  position: absolute;
+  top: -5px;
+  width: 1px;
+  height: 10px;
+  /* Center the 1px tick on its boundary. */
+  transform: translateX(-50%);
+  background-color: var(--color-ink-muted);
+}
+.decade-range-slider__tick[data-in-range="true"] {
+  width: 2px;
+  background-color: var(--color-ink);
+}
+
+/* The native inputs: full size, no look of their own, and they ignore clicks except on
+   their dots (set back to "auto" on the thumbs below). */
+.decade-range-slider__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: var(--dot-size);
+  margin: 0;
+  appearance: none;
+  background: none;
+  pointer-events: none;
+}
+.decade-range-slider__input:focus {
+  outline: none;
+}
+
+/* WebKit/Blink (Chrome, Safari, Edge). The track is as tall as the dot, so the dot sits
+   centered on it with no extra offset. */
+.decade-range-slider__input::-webkit-slider-runnable-track {
+  height: var(--dot-size);
+  background: none;
+}
+.decade-range-slider__input::-webkit-slider-thumb {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border: none;
+  border-radius: 50%;
+  appearance: none;
+  background-color: var(--color-ink);
+  cursor: grab;
+  pointer-events: auto;
+}
+/* Keyboard focus only: shows which dot the arrow keys will move. Mouse users never see it. */
+.decade-range-slider__input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+/* Firefox. */
+.decade-range-slider__input::-moz-range-track {
+  height: var(--dot-size);
+  background: none;
+}
+.decade-range-slider__input::-moz-range-progress {
+  background: none;
+}
+.decade-range-slider__input::-moz-range-thumb {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border: none;
+  border-radius: 50%;
+  background-color: var(--color-ink);
+  cursor: grab;
+  pointer-events: auto;
+}
+.decade-range-slider__input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+/* Same half-dot inset as the line, so each name is centered in its gap. */
+.decade-range-slider__decade-names {
+  position: relative;
+  height: 14px;
+  margin: 8px calc(var(--dot-size) / 2) 0;
+}
+
+.decade-range-slider__decade-name {
+  position: absolute;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--color-ink-muted);
+}
+.decade-range-slider__decade-name[data-in-range="true"] {
+  color: var(--color-ink);
+}
