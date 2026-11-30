@@ -1,19 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   MapLibreMap,
   NavigationControl,
-  Popup,
   setWorkerUrl,
+  type AddLayerObject,
   type GeoJSONSource,
-  type MapLayerMouseEvent,
+  type MapMouseEvent,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 // "?url" tells Vite: don't run this file, just give me its URL. Vite serves it as-is in
 // dev and copies it into dist/assets (with a hashed name) in production builds.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
-import { CATEGORY_COLORS, PIN_OUTLINE_COLOR } from "../theme";
-import { CATEGORY_LABELS, PLACE_CATEGORIES, type Place } from "../types/place";
+import { CATEGORY_COLORS, PIN_OUTLINE_COLOR, SELECTED_PIN_OUTLINE_COLOR } from "../theme";
+import { PLACE_CATEGORIES, type Place } from "../types/place";
 
 // MapLibre does its heavy lifting (parsing map tiles) in a Web Worker, a separate script
 // running in the background. By default it guesses the worker's URL as "next to my own
@@ -29,46 +29,66 @@ const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const GREENWICH_VILLAGE_CENTER: [number, number] = [-73.995, 40.73];
 const INITIAL_ZOOM = 15;
 
-// Names we give our source (the data) and layer (how the data is drawn).
+// Names we give our source (the data) and layers (how the data is drawn).
+// Layers are drawn in the order they are added: hit area, then pins, then the selected pin.
 const PLACES_SOURCE_ID = "places";
+const PLACES_HIT_AREA_LAYER_ID = "places-hit-area";
 const PLACES_LAYER_ID = "places-circles";
+const SELECTED_PLACE_LAYER_ID = "places-selected";
+
+// Radius of the invisible tap target. 22px radius ≈ 44px across, the commonly
+// recommended minimum size for something you tap with a finger.
+const HIT_AREA_RADIUS = 22;
 
 // Used only if a feature somehow has a category with no color.
 const FALLBACK_PIN_COLOR = "#888888";
 
+// A filter that matches no feature (no place has an empty id).
+const MATCH_NO_PLACE = "";
+
+// The "paint" options of a circle layer, taken from MapLibre's own types, so the shared
+// color expression below is checked by TypeScript even though it's defined on its own.
+type CirclePaint = NonNullable<Extract<AddLayerObject, { type: "circle" }>["paint"]>;
+
 // The category list split into its first item and the rest (used by the color expression).
 const [firstCategory, ...otherCategories] = PLACE_CATEGORIES;
 
+// Pick a color by reading each feature's "category" property:
+// ["match", input, "album_location", "#A0329B", "venue", "#D9412B", ..., fallback]
+// MapLibre's types require at least one category/color pair to be written out,
+// so the first pair is explicit and the rest are spread in after it.
+const CATEGORY_COLOR_EXPRESSION: CirclePaint["circle-color"] = [
+  "match",
+  ["get", "category"],
+  firstCategory,
+  CATEGORY_COLORS[firstCategory],
+  ...otherCategories.flatMap((category) => [category, CATEGORY_COLORS[category]]),
+  FALLBACK_PIN_COLOR,
+];
+
 interface MapViewProps {
   places: Place[];
+  selectedPlaceId: string | null;
+  // Called with a place id when a pin is clicked, or null when empty map is clicked.
+  onSelectPlace: (placeId: string | null) => void;
 }
 
-// Builds the popup contents as real DOM elements. Using textContent (instead of
-// an HTML string) means text from the data can never be run as HTML.
-function createPopupContent(place: Place): HTMLElement {
-  const container = document.createElement("div");
-
-  const nameElement = document.createElement("strong");
-  nameElement.textContent = place.name;
-
-  const categoryElement = document.createElement("div");
-  categoryElement.textContent = CATEGORY_LABELS[place.category];
-
-  container.append(nameElement, categoryElement);
-  return container;
-}
-
-function MapView({ places }: MapViewProps) {
+function MapView({ places, selectedPlaceId, onSelectPlace }: MapViewProps) {
   // The <div> MapLibre draws the map into.
   const mapContainerRef = useRef<HTMLDivElement>(null);
   // The map, stored in state (not a ref) and only set once it has finished loading.
   // Changing state re-renders, so the effects below re-run as soon as the map is ready.
   const [map, setMap] = useState<MapLibreMap | null>(null);
 
-  // Quick lookup from a clicked feature's id back to the full place.
-  const placesById = useMemo(() => new Map(places.map((place) => [place.id, place])), [places]);
+  // An "Effect Event": a function that can be called from inside an effect and always
+  // sees the latest onSelectPlace, without being an effect dependency. So even if the
+  // parent passes a brand-new callback on every render, the click listener below is
+  // registered once and never removed and re-added.
+  const selectPlace = useEffectEvent((placeId: string | null) => {
+    onSelectPlace(placeId);
+  });
 
-  // Effect 1: create the map once, add the empty source and the pin layer when it loads,
+  // Effect 1: create the map once, add the source and layers when it loads,
   // and destroy everything when the component unmounts.
   useEffect(() => {
     const mapContainer = mapContainerRef.current;
@@ -81,7 +101,8 @@ function MapView({ places }: MapViewProps) {
       zoom: INITIAL_ZOOM,
       // The attribution control is on by default; it shows the map data credits.
     });
-    mapInstance.addControl(new NavigationControl(), "top-right");
+    // Top-left, because the details card covers the top-right corner on desktop.
+    mapInstance.addControl(new NavigationControl(), "top-left");
 
     // Sources and layers can only be added once the style has loaded.
     const loadSubscription = mapInstance.on("load", () => {
@@ -91,27 +112,45 @@ function MapView({ places }: MapViewProps) {
         data: placesToGeoJson([]),
       });
 
+      // Layer 1: a big invisible circle under each pin. It draws nothing (opacity 0),
+      // but clicks and hovers are tested against it, so pins are easy to tap.
+      mapInstance.addLayer({
+        id: PLACES_HIT_AREA_LAYER_ID,
+        type: "circle",
+        source: PLACES_SOURCE_ID,
+        paint: {
+          "circle-radius": HIT_AREA_RADIUS,
+          "circle-color": "#000000",
+          "circle-opacity": 0,
+        },
+      });
+
+      // Layer 2: the visible pins, colored by category.
       mapInstance.addLayer({
         id: PLACES_LAYER_ID,
         type: "circle",
         source: PLACES_SOURCE_ID,
         paint: {
-          // Pick a color by reading each feature's "category" property:
-          // ["match", input, "album_location", "#A0329B", "venue", "#D9412B", ..., fallback]
-          // MapLibre's types require at least one category/color pair to be written out,
-          // so the first pair is explicit and the rest are spread in after it.
-          "circle-color": [
-            "match",
-            ["get", "category"],
-            firstCategory,
-            CATEGORY_COLORS[firstCategory],
-            ...otherCategories.flatMap((category) => [category, CATEGORY_COLORS[category]]),
-            FALLBACK_PIN_COLOR,
-          ],
+          "circle-color": CATEGORY_COLOR_EXPRESSION,
           // Smaller pins when zoomed out, bigger when zoomed in.
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 4, 15, 7, 18, 10],
           "circle-stroke-color": PIN_OUTLINE_COLOR,
           "circle-stroke-width": 2,
+        },
+      });
+
+      // Layer 3: the selected pin again, bigger and with a dark ring, drawn on top of
+      // everything. Its filter decides which single place it shows (none at first).
+      mapInstance.addLayer({
+        id: SELECTED_PLACE_LAYER_ID,
+        type: "circle",
+        source: PLACES_SOURCE_ID,
+        filter: ["==", ["get", "id"], MATCH_NO_PLACE],
+        paint: {
+          "circle-color": CATEGORY_COLOR_EXPRESSION,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 7, 15, 11, 18, 14],
+          "circle-stroke-color": SELECTED_PIN_OUTLINE_COLOR,
+          "circle-stroke-width": 3,
         },
       });
 
@@ -129,31 +168,36 @@ function MapView({ places }: MapViewProps) {
     };
   }, []);
 
-  // Effect 2: whenever places change, swap the source's data. The layer stays as it is
-  // and simply redraws, which is much cheaper than removing and re-adding it.
+  // Effect 2: whenever places change, swap the source's data. The layers stay as they are
+  // and simply redraw, which is much cheaper than removing and re-adding them.
   useEffect(() => {
     if (!map) return;
     map.getSource<GeoJSONSource>(PLACES_SOURCE_ID)?.setData(placesToGeoJson(places));
   }, [map, places]);
 
-  // Effect 3: clicking a pin opens a popup; hovering a pin shows a pointer cursor.
+  // Effect 3: point the selected-pin layer at the selected place.
+  useEffect(() => {
+    if (!map) return;
+    map.setFilter(SELECTED_PLACE_LAYER_ID, [
+      "==",
+      ["get", "id"],
+      selectedPlaceId ?? MATCH_NO_PLACE,
+    ]);
+  }, [map, selectedPlaceId]);
+
+  // Effect 4: clicks and hover. Depends only on the map, so listeners are added once.
   useEffect(() => {
     if (!map) return;
 
-    // One popup, reused for every click, so we never stack up popups.
-    const popup = new Popup({ offset: 12 });
-
-    const showPopupForClickedPin = (event: MapLayerMouseEvent) => {
-      const clickedPlaceId = event.features?.[0]?.properties?.id;
-      if (typeof clickedPlaceId !== "string") return;
-
-      const clickedPlace = placesById.get(clickedPlaceId);
-      if (!clickedPlace) return;
-
-      popup
-        .setLngLat([clickedPlace.longitude, clickedPlace.latitude])
-        .setDOMContent(createPopupContent(clickedPlace))
-        .addTo(map);
+    // One handler for every click on the map: ask MapLibre which hit-area circles are
+    // under the click point. A pin there selects it; nothing there clears the selection.
+    // (Separate "pin click" and "map click" handlers would both fire on a pin click.)
+    const handleMapClick = (event: MapMouseEvent) => {
+      const [clickedFeature] = map.queryRenderedFeatures(event.point, {
+        layers: [PLACES_HIT_AREA_LAYER_ID],
+      });
+      const clickedPlaceId = clickedFeature?.properties?.id;
+      selectPlace(typeof clickedPlaceId === "string" ? clickedPlaceId : null);
     };
     const showPointerCursor = () => {
       map.getCanvas().style.cursor = "pointer";
@@ -164,19 +208,18 @@ function MapView({ places }: MapViewProps) {
 
     // Each map.on(...) returns a subscription we can cancel later.
     const subscriptions = [
-      map.on("click", PLACES_LAYER_ID, showPopupForClickedPin),
-      map.on("mouseenter", PLACES_LAYER_ID, showPointerCursor),
-      map.on("mouseleave", PLACES_LAYER_ID, resetCursor),
+      map.on("click", handleMapClick),
+      map.on("mouseenter", PLACES_HIT_AREA_LAYER_ID, showPointerCursor),
+      map.on("mouseleave", PLACES_HIT_AREA_LAYER_ID, resetCursor),
     ];
 
     return () => {
       for (const subscription of subscriptions) {
         subscription.unsubscribe();
       }
-      popup.remove();
       resetCursor();
     };
-  }, [map, placesById]);
+  }, [map]);
 
   return <div ref={mapContainerRef} style={{ height: "100%", width: "100%" }} />;
 }

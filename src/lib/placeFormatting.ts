@@ -1,0 +1,50 @@
+import { DECADES, type Place, type Source } from "../types/place";
+
+// Small pure helpers that turn raw place data into short display text.
+// No React and no DOM, so they are easy to unit-test later.
+
+// "Jimi Hendrix, Led Zeppelin +3 more". Returns null when there are no artists,
+// so the caller can skip the text entirely instead of rendering an empty gap.
+export function formatArtists(artists: string[], maximumShown = 2): string | null {
+  if (artists.length === 0) return null;
+  const shownArtists = artists.slice(0, maximumShown).join(", ");
+  const hiddenArtistCount = artists.length - maximumShown;
+  return hiddenArtistCount > 0 ? `${shownArtists} +${hiddenArtistCount} more` : shownArtists;
+}
+
+// "52 West 8th Street, New York, NY 10011" → "52 West 8th Street".
+export function formatStreetAddress(address: string): string | null {
+  const streetAddress = address.split(",")[0].trim();
+  return streetAddress === "" ? null : streetAddress;
+}
+
+// Builds a span from the place's decades, e.g. "1970s → today" for a place that is
+// still open, "1970s → 2000s" for one that closed, or just "1950s" for a single decade.
+export function formatDecadeSpan(place: Place): string | null {
+  if (place.decades.length === 0) return null;
+
+  // Sort by position in DECADES, so the order in the data file doesn't matter.
+  const sortedDecades = [...place.decades].sort(
+    (firstDecade, secondDecade) => DECADES.indexOf(firstDecade) - DECADES.indexOf(secondDecade),
+  );
+  const earliestDecade = sortedDecades[0];
+  const latestDecade = sortedDecades[sortedDecades.length - 1];
+  const mostRecentDecade = DECADES[DECADES.length - 1];
+
+  if (place.status === "open" && latestDecade === mostRecentDecade) {
+    return `${earliestDecade} → today`;
+  }
+  if (earliestDecade === latestDecade) return earliestDecade;
+  return `${earliestDecade} → ${latestDecade}`;
+}
+
+// Short name for a source link: the website's domain ("npr.org"). Our labels are full
+// article titles, far too long for the single small line in the card. The full label
+// is still shown as a tooltip. Falls back to the label if the URL is malformed.
+export function formatSourceName(source: Source): string {
+  try {
+    return new URL(source.url).hostname.replace(/^www\./, "");
+  } catch {
+    return source.label;
+  }
+}

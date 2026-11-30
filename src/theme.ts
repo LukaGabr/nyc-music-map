@@ -3,6 +3,8 @@ import type { PlaceCategory } from "./types/place";
 // Colors needed by code that can't read CSS variables (MapLibre draws on a canvas,
 // so it never sees index.css). Keep COLOR_ACCENT in sync with --color-accent there.
 export const COLOR_ACCENT = "#D9412B";
+// Keep in sync with --color-ink in index.css.
+export const COLOR_INK = "#111214";
 
 // One pin color per category. Typed as Record<PlaceCategory, string>, so adding a
 // category to PLACE_CATEGORIES without a color here is a TypeScript error.
@@ -18,3 +20,6 @@ export const CATEGORY_COLORS: Record<PlaceCategory, string> = {
 
 // White ring around each pin so it stands out from streets and labels.
 export const PIN_OUTLINE_COLOR = "#FFFFFF";
+
+// Dark ring around the selected pin, so it reads as "this one" against the white rings.
+export const SELECTED_PIN_OUTLINE_COLOR = COLOR_INK;
