@@ -8,6 +8,8 @@ import {
   type MapMouseEvent,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+// Our restyle of MapLibre's zoom and compass buttons. Must come after MapLibre's CSS.
+import "./MapView.css";
 // "?url" tells Vite: don't run this file, just give me its URL. Vite serves it as-is in
 // dev and copies it into dist/assets (with a hashed name) in production builds.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";

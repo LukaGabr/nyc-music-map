@@ -1,0 +1,113 @@
+/* Restyles MapLibre's zoom and compass buttons (NavigationControl) to match the site:
+   a slim vertical pill with thin line icons. Behavior is unchanged; only the look.
+   Every rule targets .maplibregl-ctrl-group, which only this control has, so the
+   attribution control is untouched. Selectors match MapLibre's own specificity, and
+   this file loads after maplibre-gl.css, so these rules win without !important. */
+
+/* The pill: same surface, border and soft shadow as the map legend. */
+/* No padding: the end buttons reach the pill's rounded ends themselves (see below). */
+.maplibregl-ctrl-group:not(:empty) {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(17, 18, 20, 0.08);
+}
+
+/* Same distance from the map edges as the map legend (MapLibre's default is 10px). */
+.maplibregl-ctrl-top-left .maplibregl-ctrl-group {
+  margin: 16px 0 0 16px;
+}
+
+/* Bigger than MapLibre's 29px squares, so they're easy to tap; tall, for space
+   between the icons. */
+.maplibregl-ctrl-group button {
+  width: 36px;
+  height: 40px;
+}
+
+/* The end buttons are 4px taller, which keeps space between each end icon and
+   the pill's edge. */
+.maplibregl-ctrl-group button:first-child,
+.maplibregl-ctrl-group button:last-child {
+  height: 44px;
+}
+
+/* Fully rounded. A button is as wide as the inside of the pill, so the top button's
+   rounded top matches the pill's rounded top exactly (the bottom one likewise), and
+   the hover fill reaches the border with no gap and no clipping. MapLibre squares
+   off a focused first or last button, so those cases are listed too. */
+.maplibregl-ctrl-group button,
+.maplibregl-ctrl-group button:focus:first-child,
+.maplibregl-ctrl-group button:focus:last-child,
+.maplibregl-ctrl-group button:focus:only-child {
+  border-radius: 999px;
+}
+
+/* No divider lines between the buttons. */
+.maplibregl-ctrl-group button + button {
+  border-top: 0;
+}
+
+/* Hover only on devices with a real pointer, so a tap on a phone doesn't leave the
+   button looking hovered. */
+@media (hover: hover) {
+  .maplibregl-ctrl-group button:not(:disabled):hover {
+    background-color: var(--color-hover);
+  }
+}
+
+.maplibregl-ctrl-group button:not(:disabled):active {
+  background-color: var(--color-highlight);
+}
+
+/* Keyboard focus: the site's ink ring instead of MapLibre's blue glow. Drawn just
+   inside the button, so it never spills onto the neighboring button. */
+.maplibregl-ctrl-group button:focus:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+/* The icons: MapLibre draws them as fixed-color background images, which can't be
+   recolored. Instead, each icon area is painted in ink, and an SVG mask lets the
+   ink show only along the icon's thin lines. MapLibre rotates the compass icon
+   with an inline transform; the mask turns with it. */
+.maplibregl-ctrl-group .maplibregl-ctrl-icon {
+  background-color: var(--color-ink);
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: 18px 18px;
+}
+
+.maplibregl-ctrl-group button.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon {
+  background-image: none;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+}
+
+.maplibregl-ctrl-group button.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon {
+  background-image: none;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+
+/* Compass needle: a thin diamond outline with the north half filled in,
+   so "which way is north" stays readable. */
+.maplibregl-ctrl-group button.maplibregl-ctrl-compass .maplibregl-ctrl-icon {
+  background-image: none;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M12 3l4 9-4 9-4-9z'/%3E%3Cpath d='M12 3l4 9H8z' fill='black'/%3E%3C/svg%3E");
+}
+
+/* High-contrast mode (e.g. Windows Contrast themes) replaces background colors with
+   the theme's, which would hide masked icons. Keep them in the theme's text color. */
+@media (forced-colors: active) {
+  .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+}
+
+/* Phones: 8px from the edges, like the map legend there. */
+@media (max-width: 640px) {
+  .maplibregl-ctrl-top-left .maplibregl-ctrl-group {
+    margin: 8px 0 0 8px;
+  }
+}
