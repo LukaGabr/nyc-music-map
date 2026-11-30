@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useEffectEvent, useId, useRef } from "react";
+import { measureCoveredArea, type CoveredArea } from "../lib/coveredArea";
 import {
   formatArtists,
   formatDecadeSpan,
@@ -11,13 +12,16 @@ import "./PlaceCard.css";
 interface PlaceCardProps {
   place: Place;
   onClose: () => void;
+  // Called with the part of the screen the card covers whenever that changes,
+  // and with null when the card goes away.
+  onCoveredAreaChange: (coveredArea: CoveredArea | null) => void;
 }
 
 // Links that open in a new tab. "noopener" stops the new page from controlling this one
 // through window.opener; "noreferrer" also hides which page the visitor came from.
 const NEW_TAB_LINK_PROPS = { target: "_blank", rel: "noopener noreferrer" } as const;
 
-function PlaceCard({ place, onClose }: PlaceCardProps) {
+function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
   const cardRef = useRef<HTMLElement>(null);
   // A unique id for the heading, so <aside aria-labelledby> can point at it.
   // useId avoids clashes if two cards ever render at once.
@@ -35,6 +39,35 @@ function PlaceCard({ place, onClose }: PlaceCardProps) {
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
+  const reportCoveredArea = useEffectEvent((coveredArea: CoveredArea | null) => {
+    onCoveredAreaChange(coveredArea);
+  });
+
+  // Measure how much of the screen the card covers, and report it again whenever the
+  // card's size changes: content swaps, fonts finishing loading, window resizes that
+  // change its height, or crossing the mobile breakpoint (its width changes then).
+  // A ResizeObserver also reports once right after it starts observing.
+  useEffect(() => {
+    const cardElement = cardRef.current;
+    if (!cardElement) return;
+
+    const resizeObserver = new ResizeObserver(() => {
+      reportCoveredArea(
+        measureCoveredArea(
+          cardElement.getBoundingClientRect(),
+          window.innerWidth,
+          window.innerHeight,
+        ),
+      );
+    });
+    resizeObserver.observe(cardElement);
+
+    return () => {
+      resizeObserver.disconnect();
+      reportCoveredArea(null);
+    };
   }, []);
 
   // Move focus into the card when it opens, so keyboard and screen reader users land on

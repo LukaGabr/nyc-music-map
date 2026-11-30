@@ -11,6 +11,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // "?url" tells Vite: don't run this file, just give me its URL. Vite serves it as-is in
 // dev and copies it into dist/assets (with a hashed name) in production builds.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { isPointComfortablyVisible, type CoveredArea } from "../lib/coveredArea";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
 import { CATEGORY_COLORS, PIN_OUTLINE_COLOR, SELECTED_PIN_OUTLINE_COLOR } from "../theme";
 import { PLACE_CATEGORIES, type Place } from "../types/place";
@@ -43,6 +44,13 @@ const HIT_AREA_RADIUS = 22;
 // Used only if a feature somehow has a category with no color.
 const FALLBACK_PIN_COLOR = "#888888";
 
+// How long the "move the selected pin into view" animation takes.
+const EASE_TO_SELECTED_PLACE_DURATION = 500;
+
+// A selected pin closer than this to the edge of the uncovered map area counts as
+// "not comfortably visible", so the map moves it in. Leaves room for the pin itself.
+const SELECTED_PIN_COMFORT_MARGIN = 48;
+
 // A filter that matches no feature (no place has an empty id).
 const MATCH_NO_PLACE = "";
 
@@ -71,9 +79,12 @@ interface MapViewProps {
   selectedPlaceId: string | null;
   // Called with a place id when a pin is clicked, or null when empty map is clicked.
   onSelectPlace: (placeId: string | null) => void;
+  // The part of the map hidden behind an overlay (the details card), or null if
+  // nothing covers it or it hasn't been measured yet.
+  coveredArea: CoveredArea | null;
 }
 
-function MapView({ places, selectedPlaceId, onSelectPlace }: MapViewProps) {
+function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapViewProps) {
   // The <div> MapLibre draws the map into.
   const mapContainerRef = useRef<HTMLDivElement>(null);
   // The map, stored in state (not a ref) and only set once it has finished loading.
@@ -185,7 +196,45 @@ function MapView({ places, selectedPlaceId, onSelectPlace }: MapViewProps) {
     ]);
   }, [map, selectedPlaceId]);
 
-  // Effect 4: clicks and hover. Depends only on the map, so listeners are added once.
+  // Effect 4: move the map so the selected pin isn't hidden behind the card.
+  // Runs when the selection changes and whenever the card's covered area is (re)measured.
+  useEffect(() => {
+    // Nothing selected (including "selection just cleared"): leave the map where it is.
+    // No measurement yet: wait; this effect runs again once the card reports its size.
+    if (!map || !selectedPlaceId || !coveredArea) return;
+
+    const selectedPlace = places.find((place) => place.id === selectedPlaceId);
+    if (!selectedPlace) return;
+    const selectedPlaceLngLat: [number, number] = [selectedPlace.longitude, selectedPlace.latitude];
+
+    // map.project turns a [longitude, latitude] into a pixel position on the map's canvas.
+    // If that pixel is already well inside the uncovered part of the map, don't move.
+    const mapContainer = map.getContainer();
+    const pinScreenPoint = map.project(selectedPlaceLngLat);
+    const pinIsComfortablyVisible = isPointComfortablyVisible(
+      pinScreenPoint,
+      { width: mapContainer.clientWidth, height: mapContainer.clientHeight },
+      coveredArea,
+      SELECTED_PIN_COMFORT_MARGIN,
+    );
+    if (pinIsComfortablyVisible) return;
+
+    // Center the pin in the uncovered part of the map, keeping the current zoom.
+    // "offset" shifts the target away from the true center for this one move only;
+    // half the covered width/height puts it in the middle of what's left.
+    // (easeTo's "padding" option would do the same, but MapLibre keeps that padding
+    // forever afterwards, which would shift the zoom buttons' center after the card closes.)
+    // Reduced motion: MapLibre's easeTo already skips the animation (jumps instantly)
+    // when the user has "prefers-reduced-motion: reduce" set, unless `essential: true`
+    // is passed, so not passing it is all that's needed.
+    map.easeTo({
+      center: selectedPlaceLngLat,
+      offset: [-coveredArea.right / 2, -coveredArea.bottom / 2],
+      duration: EASE_TO_SELECTED_PLACE_DURATION,
+    });
+  }, [map, places, selectedPlaceId, coveredArea]);
+
+  // Effect 5: clicks and hover. Depends only on the map, so listeners are added once.
   useEffect(() => {
     if (!map) return;
 
