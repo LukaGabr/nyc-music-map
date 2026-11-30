@@ -76,6 +76,16 @@ describe("places data", () => {
       expect(place.sources.length).toBeGreaterThan(0);
     });
 
+    // A place with no genres or no decades disappears as soon as any genre or decade
+    // filter is on (filterByValues drops places with no values), so every place needs one.
+    it("has at least one genre", () => {
+      expect(place.genres.length).toBeGreaterThan(0);
+    });
+
+    it("has at least one decade", () => {
+      expect(place.decades.length).toBeGreaterThan(0);
+    });
+
     it("gives every source a label and an https URL", () => {
       for (const source of place.sources) {
         expect(source.label.trim()).not.toBe("");
