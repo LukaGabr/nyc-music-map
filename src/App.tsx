@@ -5,8 +5,10 @@ import Sidebar from "./components/Sidebar";
 import SiteHeader, { type MobileView } from "./components/SiteHeader";
 import { places } from "./data/places";
 import type { CoveredArea } from "./lib/coveredArea";
+import { filterByCategory } from "./lib/filterByCategory";
 import { searchPlaces } from "./lib/searchPlaces";
 import { findSelectedPlace } from "./lib/selection";
+import type { PlaceCategory } from "./types/place";
 import "./App.css";
 
 // The card's latest measurement, tagged with the place it was measured for.
@@ -21,11 +23,18 @@ function App() {
   // stored; the place itself is looked up from the data, so the two can never disagree.
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
 
-  // The search text, and the places that match it. useMemo re-runs the search only when
-  // the query changes, not on every render (e.g. selecting a place), so the list and the
-  // map get the same array object back and don't redo work.
+  // The search text and the selected categories, and the places that match both, in two
+  // chained steps. Changing the categories re-runs only the second step; changing the
+  // search re-runs both (the second on the new search results). Neither re-runs when
+  // something unrelated, like selecting a place, renders App, so the list and the map
+  // get the same array object back and don't redo work.
   const [searchQuery, setSearchQuery] = useState("");
-  const filteredPlaces = useMemo(() => searchPlaces(places, searchQuery), [searchQuery]);
+  const [selectedCategories, setSelectedCategories] = useState<PlaceCategory[]>([]);
+  const searchedPlaces = useMemo(() => searchPlaces(places, searchQuery), [searchQuery]);
+  const filteredPlaces = useMemo(
+    () => filterByCategory(searchedPlaces, selectedCategories),
+    [searchedPlaces, selectedCategories],
+  );
 
   // Derived, not stored: a place only counts as selected while it is in the results.
   // The map, the list and the card all use these, so they can never disagree.
@@ -54,7 +63,21 @@ function App() {
   // selection back, and the card would pop open and pull focus out of the search box.
   const changeSearchQuery = (nextSearchQuery: string) => {
     setSearchQuery(nextSearchQuery);
-    const nextFilteredPlaces = searchPlaces(places, nextSearchQuery);
+    // Check against both filters, since the categories still apply to the new results.
+    const nextFilteredPlaces = filterByCategory(
+      searchPlaces(places, nextSearchQuery),
+      selectedCategories,
+    );
+    if (findSelectedPlace(nextFilteredPlaces, selectedPlaceId) === undefined) {
+      setSelectedPlaceId(null);
+    }
+  };
+
+  // Same idea for categories: if the new selection hides the selected place, clear it
+  // here in the event handler, so the card closes now and doesn't reappear later.
+  const changeSelectedCategories = (nextSelectedCategories: PlaceCategory[]) => {
+    setSelectedCategories(nextSelectedCategories);
+    const nextFilteredPlaces = filterByCategory(searchedPlaces, nextSelectedCategories);
     if (findSelectedPlace(nextFilteredPlaces, selectedPlaceId) === undefined) {
       setSelectedPlaceId(null);
     }
@@ -78,6 +101,8 @@ function App() {
           onSelectPlace={selectPlaceFromList}
           searchQuery={searchQuery}
           onSearchQueryChange={changeSearchQuery}
+          selectedCategories={selectedCategories}
+          onSelectedCategoriesChange={changeSelectedCategories}
         />
 
         <section className="map-area" aria-label="Map">

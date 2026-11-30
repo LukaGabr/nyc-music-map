@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { formatPlaceCount } from "../lib/placeFormatting";
-import type { Place } from "../types/place";
+import type { Place, PlaceCategory } from "../types/place";
+import CategoryFilter from "./CategoryFilter";
 import PlaceList from "./PlaceList";
 import SearchBox from "./SearchBox";
 import "./Sidebar.css";
@@ -11,6 +12,8 @@ interface SidebarProps {
   onSelectPlace: (placeId: string) => void;
   searchQuery: string;
   onSearchQueryChange: (searchQuery: string) => void;
+  selectedCategories: PlaceCategory[];
+  onSelectedCategoriesChange: (selectedCategories: PlaceCategory[]) => void;
 }
 
 function Sidebar({
@@ -19,8 +22,21 @@ function Sidebar({
   onSelectPlace,
   searchQuery,
   onSearchQueryChange,
+  selectedCategories,
+  onSelectedCategoriesChange,
 }: SidebarProps) {
   const titleId = useId();
+
+  // The empty message names what's hiding the places: the search text, the categories,
+  // or both. (Without this, a category with no matches would read: No places match "".)
+  const trimmedSearchQuery = searchQuery.trim();
+  const categoryFilterIsActive = selectedCategories.length > 0;
+  const emptyMessage =
+    trimmedSearchQuery === ""
+      ? "No places in the selected categories."
+      : `No places match “${trimmedSearchQuery}”${
+          categoryFilterIsActive ? " in the selected categories" : ""
+        }.`;
 
   return (
     <section className="sidebar" aria-labelledby={titleId}>
@@ -33,10 +49,14 @@ function Sidebar({
 
       <div className="sidebar__search">
         <SearchBox query={searchQuery} onQueryChange={onSearchQueryChange} />
-        {/* Filters go here (next step). */}
+        <CategoryFilter
+          selectedCategories={selectedCategories}
+          onSelectedCategoriesChange={onSelectedCategoriesChange}
+        />
+        {/* More filters go here (later steps). */}
       </div>
 
-      {/* aria-live: screen readers announce the new count as the search changes it. */}
+      {/* aria-live: screen readers announce the new count as the search or filters change it. */}
       <p className="sidebar__count" aria-live="polite">
         {formatPlaceCount(places.length)}
       </p>
@@ -48,7 +68,7 @@ function Sidebar({
           onSelectPlace={onSelectPlace}
         />
       ) : (
-        <p className="sidebar__empty-message">No places match “{searchQuery.trim()}”.</p>
+        <p className="sidebar__empty-message">{emptyMessage}</p>
       )}
     </section>
   );
