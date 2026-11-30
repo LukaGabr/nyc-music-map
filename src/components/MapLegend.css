@@ -1,0 +1,55 @@
+/* Map legend: a small bar over the bottom-left of the map, explaining the pin colors.
+   Positioned inside the map area (position: relative), so it moves with the map. */
+
+.map-legend {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  /* Below MapLibre's buttons and attribution (z-index 2) and the details card (10):
+     wherever they meet, those stay on top and the legend goes underneath. */
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  /* Stop before the card's column on the right (16px gap + 360px card + 16px space
+     + this 16px left gap = 408px). The attribution sits in that column too.
+     On a narrow map, keep at least 200px; the z-index above handles any overlap. */
+  max-width: max(200px, calc(100% - 408px));
+  padding: 8px 12px;
+  list-style: none;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(17, 18, 20, 0.08);
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.map-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  /* Keep "Album location" on one line; whole items wrap instead. */
+  white-space: nowrap;
+}
+
+/* A plain circle in the category's pin color. */
+.map-legend__dot {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* Phones: closer to the edges, and clear of the round attribution "i" button in the
+   bottom-right corner (24px button + 10px margin + 10px space = 44px). */
+@media (max-width: 640px) {
+  .map-legend {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    left: 8px;
+    /* 8px left + 44px right. */
+    max-width: calc(100% - 52px);
+  }
+}

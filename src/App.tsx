@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import MapLegend from "./components/MapLegend";
 import MapView from "./components/MapView";
 import PlaceCard from "./components/PlaceCard";
 import Sidebar from "./components/Sidebar";
@@ -152,6 +153,7 @@ function App() {
             onSelectPlace={setSelectedPlaceId}
             coveredArea={mapCoveredArea}
           />
+          <MapLegend />
           {/* key: a different place gives a fresh card, so focus moves into it again
               and its scroll position starts at the top. */}
           {selectedPlace && (
