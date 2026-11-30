@@ -1,7 +1,8 @@
 import { useId } from "react";
 import { formatPlaceCount } from "../lib/placeFormatting";
-import type { Place, PlaceCategory } from "../types/place";
+import type { Genre, Place, PlaceCategory } from "../types/place";
 import CategoryFilter from "./CategoryFilter";
+import GenreFilter from "./GenreFilter";
 import PlaceList from "./PlaceList";
 import SearchBox from "./SearchBox";
 import "./Sidebar.css";
@@ -14,6 +15,8 @@ interface SidebarProps {
   onSearchQueryChange: (searchQuery: string) => void;
   selectedCategories: PlaceCategory[];
   onSelectedCategoriesChange: (selectedCategories: PlaceCategory[]) => void;
+  selectedGenres: Genre[];
+  onSelectedGenresChange: (selectedGenres: Genre[]) => void;
 }
 
 function Sidebar({
@@ -24,18 +27,20 @@ function Sidebar({
   onSearchQueryChange,
   selectedCategories,
   onSelectedCategoriesChange,
+  selectedGenres,
+  onSelectedGenresChange,
 }: SidebarProps) {
   const titleId = useId();
 
-  // The empty message names what's hiding the places: the search text, the categories,
-  // or both. (Without this, a category with no matches would read: No places match "".)
+  // The empty message names what's hiding the places: the search text, the filters,
+  // or both. (Without this, a filter with no matches would read: No places match "".)
   const trimmedSearchQuery = searchQuery.trim();
-  const categoryFilterIsActive = selectedCategories.length > 0;
+  const someFilterIsActive = selectedCategories.length > 0 || selectedGenres.length > 0;
   const emptyMessage =
     trimmedSearchQuery === ""
-      ? "No places in the selected categories."
+      ? "No places match the selected filters."
       : `No places match “${trimmedSearchQuery}”${
-          categoryFilterIsActive ? " in the selected categories" : ""
+          someFilterIsActive ? " in the selected filters" : ""
         }.`;
 
   return (
@@ -52,6 +57,10 @@ function Sidebar({
         <CategoryFilter
           selectedCategories={selectedCategories}
           onSelectedCategoriesChange={onSelectedCategoriesChange}
+        />
+        <GenreFilter
+          selectedGenres={selectedGenres}
+          onSelectedGenresChange={onSelectedGenresChange}
         />
         {/* More filters go here (later steps). */}
       </div>
