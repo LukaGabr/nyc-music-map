@@ -29,6 +29,16 @@ export function measureCoveredArea(
   return { right: Math.max(0, containerRect.right - overlayRect.left), bottom: 0 };
 }
 
+// The `offset` (in pixels) that makes a MapLibre camera move put its target in the
+// middle of the uncovered part of the map instead of the middle of the whole map:
+// half the covered width to the left and half the covered height up.
+// No covered area means no offset. (Written as 0 - x, not -x, so "nothing covered"
+// gives 0 rather than -0.)
+export function offsetToVisibleAreaCenter(coveredArea: CoveredArea | null): [number, number] {
+  if (!coveredArea) return [0, 0];
+  return [0 - coveredArea.right / 2, 0 - coveredArea.bottom / 2];
+}
+
 // True when a point on the map (e.g. a pin, in pixels from the map's top-left corner)
 // is inside the uncovered part of the map, with at least `comfortMargin` pixels of room
 // from every edge of that part.

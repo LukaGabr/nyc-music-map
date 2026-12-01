@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   MapLibreMap,
-  NavigationControl,
   setWorkerUrl,
   type AddLayerObject,
   type GeoJSONSource,
@@ -13,7 +12,12 @@ import "./MapView.css";
 // "?url" tells Vite: don't run this file, just give me its URL. Vite serves it as-is in
 // dev and copies it into dist/assets (with a hashed name) in production builds.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import { isPointComfortablyVisible, type CoveredArea } from "../lib/coveredArea";
+import {
+  isPointComfortablyVisible,
+  offsetToVisibleAreaCenter,
+  type CoveredArea,
+} from "../lib/coveredArea";
+import { isPitch3D } from "../lib/mapPitch";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
 import {
   BUILDING_COLOR,
@@ -22,6 +26,7 @@ import {
   SELECTED_PIN_OUTLINE_COLOR,
 } from "../theme";
 import { PLACE_CATEGORIES, type Place } from "../types/place";
+import { NavigationWith3DToggleControl, type CameraFocus } from "./NavigationWith3DToggleControl";
 
 // MapLibre does its heavy lifting (parsing map tiles) in a Web Worker, a separate script
 // running in the background. By default it guesses the worker's URL as "next to my own
@@ -49,6 +54,9 @@ const BUILDINGS_3D_LAYER_ID = "buildings-3d";
 const BUILDINGS_3D_MIN_ZOOM = 14;
 const BUILDINGS_3D_FULL_HEIGHT_ZOOM = 16;
 const BUILDINGS_3D_FULL_OPACITY_ZOOM = 15;
+// Turning 3D on from further out than BUILDINGS_3D_MIN_ZOOM zooms in to this, so the
+// buildings are visible (and already fully faded in).
+const BUILDINGS_3D_TURN_ON_ZOOM = 15;
 // See-through, so the dense city stays airy and the streets show through.
 const BUILDINGS_3D_OPACITY = 0.6;
 // How strongly MapLibre's light shades the walls (0 = no shading, 1 = strongest).
@@ -128,6 +136,12 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
     onSelectPlace(placeId);
   });
 
+  // Where turning 3D on should land: the selected pin, centered in the part of the map
+  // the card doesn't cover, or null (nothing selected). A ref, kept up to date by the
+  // effect below, so the 3D button (created once, outside React) can read the latest
+  // value at the moment it's pressed.
+  const cameraFocusForTurningOn3DRef = useRef<CameraFocus | null>(null);
+
   // Effect 1: create the map once, add the source and layers when it loads,
   // and destroy everything when the component unmounts.
   useEffect(() => {
@@ -141,8 +155,17 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
       zoom: INITIAL_ZOOM,
       // The attribution control is on by default; it shows the map data credits.
     });
-    // Top-left, because the details card covers the top-right corner on desktop.
-    mapInstance.addControl(new NavigationControl(), "top-left");
+    // Zoom, compass and 3D buttons. Top-left, because the details card covers the
+    // top-right corner on desktop.
+    mapInstance.addControl(
+      new NavigationWith3DToggleControl({
+        buildingsLayerId: BUILDINGS_3D_LAYER_ID,
+        buildingsMinZoom: BUILDINGS_3D_MIN_ZOOM,
+        turnOn3DZoomWhenTooFarOut: BUILDINGS_3D_TURN_ON_ZOOM,
+        getCameraFocusForTurningOn3D: () => cameraFocusForTurningOn3DRef.current,
+      }),
+      "top-left",
+    );
 
     // Sources and layers can only be added once the style has loaded.
     const loadSubscription = mapInstance.on("load", () => {
@@ -162,6 +185,9 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
             source: BASE_MAP_VECTOR_SOURCE_ID,
             "source-layer": BASE_MAP_BUILDING_SOURCE_LAYER,
             minzoom: BUILDINGS_3D_MIN_ZOOM,
+            // Shown only in 3D (tilted); the 3D button's control switches this. Starts
+            // from the current pitch, which is flat (2D) on load.
+            layout: { visibility: isPitch3D(mapInstance.getPitch()) ? "visible" : "none" },
             // Skip outlines whose separate parts are also in the data (hide_3d), or both
             // would be drawn in the same place and flicker.
             filter: ["!=", ["get", "hide_3d"], true],
@@ -283,6 +309,17 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
     ]);
   }, [map, selectedPlaceId]);
 
+  // Effect: keep the 3D button's landing spot in step with the selection and the card.
+  useEffect(() => {
+    const selectedPlace = places.find((place) => place.id === selectedPlaceId);
+    cameraFocusForTurningOn3DRef.current = selectedPlace
+      ? {
+          center: [selectedPlace.longitude, selectedPlace.latitude],
+          offset: offsetToVisibleAreaCenter(coveredArea),
+        }
+      : null;
+  }, [places, selectedPlaceId, coveredArea]);
+
   // Effect 4: move the map so the selected pin isn't hidden behind the card.
   // Runs when the selection changes and whenever the card's covered area is (re)measured.
   useEffect(() => {
@@ -329,7 +366,7 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
     // is passed, so not passing it is all that's needed.
     map.easeTo({
       center: selectedPlaceLngLat,
-      offset: [-coveredArea.right / 2, -coveredArea.bottom / 2],
+      offset: offsetToVisibleAreaCenter(coveredArea),
       duration: EASE_TO_SELECTED_PLACE_DURATION,
     });
   }, [map, places, selectedPlaceId, coveredArea]);

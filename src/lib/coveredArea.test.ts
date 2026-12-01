@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isPointComfortablyVisible, measureCoveredArea } from "./coveredArea";
+import {
+  isPointComfortablyVisible,
+  measureCoveredArea,
+  offsetToVisibleAreaCenter,
+} from "./coveredArea";
 
 // A typical desktop window and phone screen, in pixels.
 const DESKTOP_WIDTH = 1440;
@@ -201,5 +205,20 @@ describe("isPointComfortablyVisible", () => {
         comfortMargin,
       ),
     ).toBe(false);
+  });
+});
+
+describe("offsetToVisibleAreaCenter", () => {
+  it("doesn't offset when nothing covers the map", () => {
+    expect(offsetToVisibleAreaCenter(null)).toEqual([0, 0]);
+    expect(offsetToVisibleAreaCenter({ right: 0, bottom: 0 })).toEqual([0, 0]);
+  });
+
+  it("shifts left by half the width the desktop card covers", () => {
+    expect(offsetToVisibleAreaCenter({ right: 392, bottom: 0 })).toEqual([-196, 0]);
+  });
+
+  it("shifts up by half the height the phone bottom sheet covers", () => {
+    expect(offsetToVisibleAreaCenter({ right: 0, bottom: 300 })).toEqual([0, -150]);
   });
 });

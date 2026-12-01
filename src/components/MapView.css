@@ -25,8 +25,9 @@
   height: 40px;
 }
 
-/* The end buttons are 4px taller, which keeps space between each end icon and
-   the pill's edge. */
+/* The end buttons (zoom in at the top, the 3D toggle at the bottom) are 4px
+   taller, which keeps space between each end icon and the pill's edge. Chosen by
+   position, so adding or reordering buttons keeps the ends right. */
 .maplibregl-ctrl-group button:first-child,
 .maplibregl-ctrl-group button:last-child {
   height: 44px;
@@ -68,6 +69,26 @@
   box-shadow: none;
 }
 
+/* The 3D toggle: a text label, in the same weight as the thin icons. */
+.maplibregl-ctrl-group button.map-3d-toggle {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+/* 3D on: filled in ink, like the header's Map/List toggle. Comes after the hover
+   and active rules (same specificity), so it stays filled under the pointer. */
+.maplibregl-ctrl-group button.map-3d-toggle[aria-pressed="true"] {
+  background-color: var(--color-ink);
+  color: var(--color-surface);
+}
+
+/* An ink ring would vanish on the ink fill, so use a white one there. */
+.maplibregl-ctrl-group button.map-3d-toggle[aria-pressed="true"]:focus-visible {
+  outline-color: var(--color-surface);
+}
+
 /* The icons: MapLibre draws them as fixed-color background images, which can't be
    recolored. Instead, each icon area is painted in ink, and an SVG mask lets the
    ink show only along the icon's thin lines. MapLibre rotates the compass icon
@@ -102,6 +123,13 @@
   .maplibregl-ctrl-group .maplibregl-ctrl-icon {
     forced-color-adjust: none;
     background-color: ButtonText;
+  }
+
+  /* Forced colors would erase the ink fill; use the system's "selected" colors. */
+  .maplibregl-ctrl-group button.map-3d-toggle[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
   }
 }
 
