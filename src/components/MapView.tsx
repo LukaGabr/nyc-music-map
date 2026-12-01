@@ -15,7 +15,12 @@ import "./MapView.css";
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { isPointComfortablyVisible, type CoveredArea } from "../lib/coveredArea";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
-import { CATEGORY_COLORS, PIN_OUTLINE_COLOR, SELECTED_PIN_OUTLINE_COLOR } from "../theme";
+import {
+  BUILDING_COLOR,
+  CATEGORY_COLORS,
+  PIN_OUTLINE_COLOR,
+  SELECTED_PIN_OUTLINE_COLOR,
+} from "../theme";
 import { PLACE_CATEGORIES, type Place } from "../types/place";
 
 // MapLibre does its heavy lifting (parsing map tiles) in a Web Worker, a separate script
@@ -32,8 +37,30 @@ const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const GREENWICH_VILLAGE_CENTER: [number, number] = [-73.995, 40.73];
 const INITIAL_ZOOM = 15;
 
+// 3D buildings. The map style's vector data (its source is named "openmaptiles") has a
+// "building" layer with each building's height in metres ("render_height") and the
+// height its base starts at ("render_min_height"; above 0 for parts that overhang).
+const BASE_MAP_VECTOR_SOURCE_ID = "openmaptiles";
+const BASE_MAP_BUILDING_SOURCE_LAYER = "building";
+const BUILDINGS_3D_LAYER_ID = "buildings-3d";
+// Below this zoom the style's own flat buildings show instead, so zoomed-out views
+// (thousands of buildings) stay fast. From here, buildings grow from flat (height 0)
+// to their full height, and fade in, so they ease in rather than pop in.
+const BUILDINGS_3D_MIN_ZOOM = 14;
+const BUILDINGS_3D_FULL_HEIGHT_ZOOM = 16;
+const BUILDINGS_3D_FULL_OPACITY_ZOOM = 15;
+// See-through, so the dense city stays airy and the streets show through.
+const BUILDINGS_3D_OPACITY = 0.6;
+// How strongly MapLibre's light shades the walls (0 = no shading, 1 = strongest).
+// Shaded walls get (1 - this) of the roof's brightness. MapLibre's default of 0.5
+// makes them half as bright, a heavy dark gray; 0.15 keeps them only slightly darker.
+// The light affects only 3D (fill-extrusion) layers, and ours is the only one.
+const BUILDINGS_LIGHT_INTENSITY = 0.15;
+
 // Names we give our source (the data) and layers (how the data is drawn).
-// Layers are drawn in the order they are added: hit area, then pins, then the selected pin.
+// Our layers are drawn in the order they are added, on top of the whole base map:
+// hit area, then pins, then the selected pin. (The 3D buildings go lower, under the
+// base map's labels.)
 const PLACES_SOURCE_ID = "places";
 const PLACES_HIT_AREA_LAYER_ID = "places-hit-area";
 const PLACES_LAYER_ID = "places-circles";
@@ -119,6 +146,64 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
 
     // Sources and layers can only be added once the style has loaded.
     const loadSubscription = mapInstance.on("load", () => {
+      // 3D buildings, drawn under the base map's labels, so street names stay readable,
+      // and under our pins (added below, on top of everything). The first "symbol"
+      // layer is where the labels start.
+      if (mapInstance.getSource(BASE_MAP_VECTOR_SOURCE_ID)) {
+        // Soft light, so walls are only a little darker than roofs.
+        mapInstance.setLight({ intensity: BUILDINGS_LIGHT_INTENSITY });
+        const firstLabelLayerId = mapInstance
+          .getStyle()
+          .layers.find((layer) => layer.type === "symbol")?.id;
+        mapInstance.addLayer(
+          {
+            id: BUILDINGS_3D_LAYER_ID,
+            type: "fill-extrusion",
+            source: BASE_MAP_VECTOR_SOURCE_ID,
+            "source-layer": BASE_MAP_BUILDING_SOURCE_LAYER,
+            minzoom: BUILDINGS_3D_MIN_ZOOM,
+            // Skip outlines whose separate parts are also in the data (hide_3d), or both
+            // would be drawn in the same place and flicker.
+            filter: ["!=", ["get", "hide_3d"], true],
+            paint: {
+              "fill-extrusion-color": BUILDING_COLOR,
+              // Flat at the min zoom, real height (in metres) by the full-height zoom.
+              "fill-extrusion-height": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                BUILDINGS_3D_MIN_ZOOM,
+                0,
+                BUILDINGS_3D_FULL_HEIGHT_ZOOM,
+                ["coalesce", ["get", "render_height"], 0],
+              ],
+              "fill-extrusion-base": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                BUILDINGS_3D_MIN_ZOOM,
+                0,
+                BUILDINGS_3D_FULL_HEIGHT_ZOOM,
+                ["coalesce", ["get", "render_min_height"], 0],
+              ],
+              "fill-extrusion-opacity": [
+                "interpolate",
+                ["linear"],
+                ["zoom"],
+                BUILDINGS_3D_MIN_ZOOM,
+                0,
+                BUILDINGS_3D_FULL_OPACITY_ZOOM,
+                BUILDINGS_3D_OPACITY,
+              ],
+              // No darkening toward the foot of each wall: one even, soft wall tone.
+              "fill-extrusion-vertical-gradient": false,
+            },
+          },
+          // undefined (no labels found) means "on top", still under our pins.
+          firstLabelLayerId,
+        );
+      }
+
       mapInstance.addSource(PLACES_SOURCE_ID, {
         type: "geojson",
         // Start empty; Effect 2 fills in the real places.

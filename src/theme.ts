@@ -23,3 +23,8 @@ export const PIN_OUTLINE_COLOR = "#FFFFFF";
 
 // Dark ring around the selected pin, so it reads as "this one" against the white rings.
 export const SELECTED_PIN_OUTLINE_COLOR = COLOR_INK;
+
+// 3D buildings: a pale, warm off-white, like a paper architecture model. Only a hair
+// darker than the map's own background (#F2F3F0), so roofs barely differ from the
+// ground; the soft light in MapView shades the walls a little darker.
+export const BUILDING_COLOR = "#EEECE7";
