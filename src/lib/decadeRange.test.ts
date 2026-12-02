@@ -10,6 +10,7 @@ import {
   formatShortDecadeName,
   getDecadeBoundaryYears,
   getDecadeStartYear,
+  isDecadeRangeActive,
 } from "./decadeRange";
 
 const firstDecade = DECADES[0];
@@ -167,5 +168,23 @@ describe("formatShortDecadeName", () => {
 
   it("keeps the leading zero for the 2000s", () => {
     expect(formatShortDecadeName("2000s")).toBe("00s");
+  });
+});
+
+describe("isDecadeRangeActive", () => {
+  it("is not active for the full range of decades", () => {
+    expect(isDecadeRangeActive(firstDecade, lastDecade)).toBe(false);
+  });
+
+  it("is active when only the start is narrowed", () => {
+    expect(isDecadeRangeActive("1960s", lastDecade)).toBe(true);
+  });
+
+  it("is active when only the end is narrowed", () => {
+    expect(isDecadeRangeActive(firstDecade, "1990s")).toBe(true);
+  });
+
+  it("is active when both ends are narrowed", () => {
+    expect(isDecadeRangeActive("1970s", "1980s")).toBe(true);
   });
 });

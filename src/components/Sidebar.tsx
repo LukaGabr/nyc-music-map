@@ -1,7 +1,7 @@
 import { useId } from "react";
+import { isDecadeRangeActive } from "../lib/decadeRange";
 import { formatPlaceCount } from "../lib/placeFormatting";
 import {
-  DECADES,
   type Decade,
   type Genre,
   type Neighborhood,
@@ -54,14 +54,11 @@ function Sidebar({
   // The empty message names what's hiding the places: the search text, the filters,
   // or both. (Without this, a filter with no matches would read: No places match "".)
   const trimmedSearchQuery = searchQuery.trim();
-  // The decade range only filters when it's narrower than the full span of DECADES.
-  const decadeRangeIsActive =
-    startDecade !== DECADES[0] || endDecade !== DECADES[DECADES.length - 1];
   const someFilterIsActive =
     selectedCategories.length > 0 ||
     selectedGenres.length > 0 ||
     selectedNeighborhoods.length > 0 ||
-    decadeRangeIsActive;
+    isDecadeRangeActive(startDecade, endDecade);
   const emptyMessage =
     trimmedSearchQuery === ""
       ? "No places match the selected filters."

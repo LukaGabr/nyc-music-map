@@ -73,3 +73,9 @@ export function formatDecadeRangeLabel(startDecade: Decade, endDecade: Decade): 
 export function formatShortDecadeName(decade: Decade): string {
   return decade.slice(2);
 }
+
+// True when the decade range actually filters something: when it's narrower than the
+// full span of DECADES (first to last). The full span means "no decade filter".
+export function isDecadeRangeActive(startDecade: Decade, endDecade: Decade): boolean {
+  return startDecade !== DECADES[0] || endDecade !== DECADES[DECADES.length - 1];
+}
