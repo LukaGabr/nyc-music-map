@@ -13,7 +13,8 @@ export const places: Place[] = [
     works: [],
     genres: ["punk", "new wave", "rock"],
     decades: ["1970s", "1980s", "1990s", "2000s"],
-    neighborhood: "Bowery / East Village",
+    // 315 Bowery is on the street's east side (East Village); the far curb is Greenwich Village.
+    neighborhoods: ["East Village", "Greenwich Village"],
     borough: "Manhattan",
     shortDescription:
       "The Bowery club where New York punk and new wave took shape in the mid-1970s.",
@@ -52,7 +53,7 @@ export const places: Place[] = [
     ],
     genres: ["rock", "soul", "punk", "electronic"],
     decades: ["1970s", "1980s", "1990s", "2000s", "2010s", "2020s"],
-    neighborhood: "Greenwich Village",
+    neighborhoods: ["Greenwich Village"],
     borough: "Manhattan",
     shortDescription:
       "The recording studio Jimi Hendrix built in Greenwich Village, still in use today.",
@@ -89,7 +90,7 @@ export const places: Place[] = [
     ],
     genres: ["rock"],
     decades: ["1970s", "1980s"],
-    neighborhood: "East Village",
+    neighborhoods: ["East Village"],
     borough: "Manhattan",
     shortDescription:
       "The pair of tenement buildings pictured on the cover of Led Zeppelin's 1975 album Physical Graffiti.",
@@ -123,7 +124,7 @@ export const places: Place[] = [
     works: [],
     genres: ["folk", "rock"],
     decades: ["1950s", "1960s"],
-    neighborhood: "Greenwich Village",
+    neighborhoods: ["Greenwich Village"],
     borough: "Manhattan",
     shortDescription:
       "A basement club on MacDougal Street where young Bob Dylan and Jimi Hendrix played in the 1960s.",
@@ -157,7 +158,7 @@ export const places: Place[] = [
     works: [],
     genres: ["folk"],
     decades: ["1940s", "1950s", "1960s"],
-    neighborhood: "Greenwich Village",
+    neighborhoods: ["Greenwich Village"],
     borough: "Manhattan",
     shortDescription:
       "The park where folk musicians gathered on Sundays and protested a 1961 ban on singing.",

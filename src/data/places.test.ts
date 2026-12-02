@@ -28,7 +28,6 @@ const REQUIRED_TEXT_FIELDS = [
   "id",
   "name",
   "address",
-  "neighborhood",
   "shortDescription",
   "story",
 ] as const satisfies readonly (keyof Place)[];

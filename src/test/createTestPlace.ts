@@ -15,7 +15,7 @@ export function createTestPlace(overrides: Partial<Place> = {}): Place {
     works: [],
     genres: ["rock"],
     decades: ["1970s"],
-    neighborhood: "Test Village",
+    neighborhoods: ["Greenwich Village"],
     borough: "Manhattan",
     shortDescription: "A short test description.",
     story: "A longer test story.",

@@ -34,7 +34,7 @@ describe("searchPlaces", () => {
     name: "CBGB",
     artists: ["Ramones", "Patti Smith"],
     works: [],
-    neighborhood: "Bowery",
+    neighborhoods: ["East Village"],
   });
   const allPlaces = [cafeWha, electricLady, cbgb];
 
@@ -94,8 +94,8 @@ describe("searchPlaces", () => {
   });
 
   it("does not search fields other than name, artists and works", () => {
-    // "Bowery" is CBGB's neighborhood, which is not searched.
-    expect(searchPlaces(allPlaces, "bowery")).toEqual([]);
+    // "East Village" is CBGB's neighborhood, which is not searched.
+    expect(searchPlaces(allPlaces, "east village")).toEqual([]);
   });
 
   it("returns every place, as the same array, for an empty query", () => {

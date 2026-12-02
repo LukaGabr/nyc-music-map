@@ -20,6 +20,19 @@ export type PlaceStatus = (typeof PLACE_STATUSES)[number];
 export const BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "The Bronx", "Staten Island"] as const;
 export type Borough = (typeof BOROUGHS)[number];
 
+// Neighborhoods, using the official NYC Neighborhood Tabulation Area (NTA) names
+// (2020 NTAs, NYC Open Data dataset 9nt8-h7nd), spelled exactly as published.
+// Only the ones our places need plus their direct neighbors; extend as places are added.
+// Ordered by official NTA code (MN0201, MN0202, ...).
+export const NEIGHBORHOODS = [
+  "SoHo-Little Italy-Hudson Square", // MN0201
+  "Greenwich Village", // MN0202 (includes NoHo)
+  "West Village", // MN0203
+  "Lower East Side", // MN0302
+  "East Village", // MN0303
+] as const;
+export type Neighborhood = (typeof NEIGHBORHOODS)[number];
+
 // Decades a place can be associated with.
 export const DECADES = [
   "1920s",
@@ -109,6 +122,17 @@ export const GENRE_LABELS: Record<Genre, string> = {
   broadway: "Broadway",
 };
 
+// The official names read fine as they are; keeping a label map means the display
+// text can change later (e.g. "SoHo, Little Italy & Hudson Square") without
+// touching the data.
+export const NEIGHBORHOOD_LABELS: Record<Neighborhood, string> = {
+  "SoHo-Little Italy-Hudson Square": "SoHo-Little Italy-Hudson Square",
+  "Greenwich Village": "Greenwich Village",
+  "West Village": "West Village",
+  "Lower East Side": "Lower East Side",
+  "East Village": "East Village",
+};
+
 // A reference that backs up facts in a place entry.
 export interface Source {
   // Human-readable name of the source (e.g. "The New York Times, 2006").
@@ -138,8 +162,9 @@ export interface Place {
   genres: Genre[];
   // Decades when this place mattered musically.
   decades: Decade[];
-  // Neighborhood the place is in (e.g. "East Village").
-  neighborhood: string;
+  // Official neighborhoods (NTAs) the place is in. Usually one; two only when the
+  // place sits right on the border street between them (e.g. the Bowery).
+  neighborhoods: Neighborhood[];
   // Borough the place is in.
   borough: Borough;
   // One- or two-sentence summary shown in previews and popups.
