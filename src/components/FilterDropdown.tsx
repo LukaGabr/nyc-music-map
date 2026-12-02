@@ -80,10 +80,15 @@ function FilterDropdown<Value extends string>({
   // relatedTarget is null when focus goes "nowhere", e.g. clicking a checkbox's label in
   // Safari, which doesn't focus checkboxes on click; closing then would swallow that
   // click. Clicks outside are already handled by the pointerdown listener above.
+  // For the same reason, focus moving to a focusable container AROUND the dropdown
+  // (e.g. the sidebar's filters group, tabIndex -1) doesn't count: that's the browser
+  // falling back to the nearest focusable ancestor of the label that was pressed.
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     const nextFocusedElement = event.relatedTarget;
     const focusMovedOutsideDropdown =
-      nextFocusedElement instanceof Node && !event.currentTarget.contains(nextFocusedElement);
+      nextFocusedElement instanceof Node &&
+      !event.currentTarget.contains(nextFocusedElement) &&
+      !nextFocusedElement.contains(event.currentTarget);
     if (focusMovedOutsideDropdown) setIsOpen(false);
   };
 

@@ -32,17 +32,79 @@
   padding: 0 24px 20px;
 }
 
+/* Only ever focused from code (after Clear filters); a ring around every filter would
+   look like a bug. The next Tab shows the usual ring on the first filter. */
+.sidebar__filters:focus {
+  outline: none;
+}
+
 .sidebar__empty-message {
-  padding: 16px 24px;
+  padding: 16px 24px 12px;
   font-size: 14px;
   color: var(--color-ink-muted);
   overflow-wrap: anywhere;
 }
 
-.sidebar__count {
+.sidebar__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 24px 16px;
+}
+
+/* Small outlined buttons, matching the filter dropdown's trigger. */
+.sidebar__action-button {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+}
+.sidebar__action-button:hover {
+  background-color: var(--color-hover);
+}
+
+/* The count on the left, "Clear filters" (when shown) on the right; the row is always
+   there, so the button appearing never moves the list. */
+.sidebar__count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 0 24px;
   padding: 16px 0 8px;
   border-top: 1px solid var(--color-line);
+}
+
+/* A quiet, underlined text button ("Clear filters" in the count row). Negative margins
+   give it a bigger tap area without moving the text. */
+.sidebar__text-button {
+  margin: -6px -4px;
+  padding: 6px 4px;
+  border: none;
+  background: none;
+  color: var(--color-ink-muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.sidebar__text-button:hover {
+  color: var(--color-ink);
+}
+
+.sidebar__text-button:focus-visible,
+.sidebar__action-button:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.sidebar__count {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
@@ -60,7 +122,7 @@
   }
 
   .sidebar__empty-message {
-    padding: 16px;
+    padding: 16px 16px 12px;
   }
 
   .sidebar__intro {
@@ -71,7 +133,16 @@
     font-size: 28px;
   }
 
-  .sidebar__count {
+  .sidebar__count-row {
     margin: 0 16px;
+  }
+
+  .sidebar__empty-actions {
+    padding: 0 16px 16px;
+  }
+
+  /* Bigger tap targets on touch screens. */
+  .sidebar__action-button {
+    height: 44px;
   }
 }

@@ -1,16 +1,21 @@
-import { useId, useRef, type KeyboardEvent } from "react";
+import { useId, useRef, type KeyboardEvent, type RefObject } from "react";
 import "./SearchBox.css";
 
 interface SearchBoxProps {
   query: string;
   onQueryChange: (query: string) => void;
+  // Optional: lets the parent focus the input (the sidebar's "Clear search" does).
+  inputRef?: RefObject<HTMLInputElement | null>;
 }
 
 // A "controlled" input: React state (in App) holds the text, the input only displays it
 // and reports every change. So App always knows the current query.
-function SearchBox({ query, onQueryChange }: SearchBoxProps) {
+function SearchBox({ query, onQueryChange, inputRef: parentInputRef }: SearchBoxProps) {
   const inputId = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
+  // Uses the parent's ref when given, otherwise its own (useRef always runs, so the
+  // hooks stay in the same order every render).
+  const ownInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = parentInputRef ?? ownInputRef;
 
   // Clearing also puts focus back in the input: the clear button disappears once the
   // text is gone, and focus would otherwise drop to the top of the page.

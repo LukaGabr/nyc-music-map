@@ -8,6 +8,12 @@ import { DECADES, type Decade } from "../types/place";
 // The last boundary position (the tick after the last decade).
 export const LAST_BOUNDARY_POSITION = DECADES.length;
 
+// The full span of decades: where the decade slider starts, what Clear filters resets
+// to, and what counts as "no decade filter". Taken from the list, so adding a decade
+// updates all three.
+export const FIRST_DECADE: Decade = DECADES[0];
+export const LAST_DECADE: Decade = DECADES[DECADES.length - 1];
+
 // "1970s" → 1970.
 export function getDecadeStartYear(decade: Decade): number {
   return Number.parseInt(decade, 10);
@@ -77,5 +83,5 @@ export function formatShortDecadeName(decade: Decade): string {
 // True when the decade range actually filters something: when it's narrower than the
 // full span of DECADES (first to last). The full span means "no decade filter".
 export function isDecadeRangeActive(startDecade: Decade, endDecade: Decade): boolean {
-  return startDecade !== DECADES[0] || endDecade !== DECADES[DECADES.length - 1];
+  return startDecade !== FIRST_DECADE || endDecade !== LAST_DECADE;
 }

@@ -6,10 +6,10 @@ import Sidebar from "./components/Sidebar";
 import SiteHeader, { type MobileView } from "./components/SiteHeader";
 import { places } from "./data/places";
 import type { CoveredArea } from "./lib/coveredArea";
+import { FIRST_DECADE, LAST_DECADE } from "./lib/decadeRange";
 import { filterPlaces, type PlaceFilters } from "./lib/filterPlaces";
 import { findSelectedPlace } from "./lib/selection";
 import {
-  DECADES,
   type Decade,
   type Genre,
   type Neighborhood,
@@ -23,11 +23,6 @@ interface PlaceCardCoverage {
   placeId: string;
   coveredArea: CoveredArea;
 }
-
-// The full span of decades: where the decade slider starts, and what filterByDecadeRange
-// treats as "no decade filter". Taken from the list, so adding a decade updates both.
-const FIRST_DECADE = DECADES[0];
-const LAST_DECADE = DECADES[DECADES.length - 1];
 
 function App() {
   // "Lifting state up": the selection lives here, in the closest common parent of the
@@ -148,6 +143,17 @@ function App() {
     );
   };
 
+  // Resets every filter, but not the search text (the search box has its own ✕).
+  // No clearSelectionIfHidden: clearing filters only brings places back, it can never
+  // hide the selected one, so an open card stays open.
+  const clearAllFilters = () => {
+    setSelectedCategories([]);
+    setSelectedGenres([]);
+    setSelectedNeighborhoods([]);
+    setStartDecade(FIRST_DECADE);
+    setEndDecade(LAST_DECADE);
+  };
+
   // Choosing a place in the list also switches a phone to the map, so the card and the
   // glide to the pin are visible. On desktop the map is always visible; no effect there.
   const selectPlaceFromList = (placeId: string) => {
@@ -175,6 +181,7 @@ function App() {
           startDecade={startDecade}
           endDecade={endDecade}
           onDecadeRangeChange={changeDecadeRange}
+          onClearFilters={clearAllFilters}
         />
 
         <section className="map-area" aria-label="Map">
