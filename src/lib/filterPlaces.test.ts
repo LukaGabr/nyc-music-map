@@ -11,6 +11,7 @@ describe("filterPlaces", () => {
     artists: ["Ramones"],
     genres: ["punk", "rock"],
     decades: ["1970s", "1980s"],
+    neighborhoods: ["East Village", "Greenwich Village"],
   });
   const electricLady = createTestPlace({
     id: "electric-lady",
@@ -19,6 +20,7 @@ describe("filterPlaces", () => {
     artists: ["Jimi Hendrix"],
     genres: ["rock", "soul"],
     decades: ["1970s", "2020s"],
+    neighborhoods: ["Greenwich Village"],
   });
   const cafeWha = createTestPlace({
     id: "cafe-wha",
@@ -27,6 +29,7 @@ describe("filterPlaces", () => {
     artists: ["Bob Dylan", "Jimi Hendrix"],
     genres: ["folk", "rock"],
     decades: ["1950s", "1960s"],
+    neighborhoods: ["Greenwich Village"],
   });
   const villageVanguard = createTestPlace({
     id: "village-vanguard",
@@ -35,6 +38,7 @@ describe("filterPlaces", () => {
     artists: ["Sonny Rollins"],
     genres: ["jazz"],
     decades: ["1950s", "1960s"],
+    neighborhoods: ["West Village"],
   });
   const allPlaces = [cbgb, electricLady, cafeWha, villageVanguard];
 
@@ -44,6 +48,7 @@ describe("filterPlaces", () => {
     searchQuery: "",
     selectedCategories: [],
     selectedGenres: [],
+    selectedNeighborhoods: [],
     startDecade: DECADES[0],
     endDecade: DECADES[DECADES.length - 1],
   };
@@ -75,6 +80,44 @@ describe("filterPlaces", () => {
     ]);
   });
 
+  it("keeps every place when no neighborhood is selected", () => {
+    expect(filterPlaces(allPlaces, { ...noFilters, selectedNeighborhoods: [] })).toBe(allPlaces);
+  });
+
+  it("filters by one neighborhood on its own", () => {
+    expect(
+      idsOf(filterPlaces(allPlaces, { ...noFilters, selectedNeighborhoods: ["West Village"] })),
+    ).toEqual(["village-vanguard"]);
+  });
+
+  it("matches a place in two neighborhoods when either one is selected", () => {
+    // CBGB sits on the Bowery, the border: it's in East Village AND Greenwich Village.
+    expect(
+      idsOf(filterPlaces(allPlaces, { ...noFilters, selectedNeighborhoods: ["East Village"] })),
+    ).toEqual(["cbgb"]);
+    expect(
+      idsOf(
+        filterPlaces(allPlaces, { ...noFilters, selectedNeighborhoods: ["Greenwich Village"] }),
+      ),
+    ).toEqual(["cbgb", "electric-lady", "cafe-wha"]);
+  });
+
+  it("narrows the results together with a genre filter", () => {
+    // Arrange: Greenwich Village alone → CBGB, Electric Lady, Café Wha?; together with
+    // punk → only CBGB, which matches through its second neighborhood.
+    const neighborhoodAndGenre: PlaceFilters = {
+      ...noFilters,
+      selectedNeighborhoods: ["Greenwich Village"],
+      selectedGenres: ["punk"],
+    };
+
+    // Act
+    const results = filterPlaces(allPlaces, neighborhoodAndGenre);
+
+    // Assert
+    expect(idsOf(results)).toEqual(["cbgb"]);
+  });
+
   it("filters by decade range on its own", () => {
     expect(
       idsOf(filterPlaces(allPlaces, { ...noFilters, startDecade: "1950s", endDecade: "1960s" })),
@@ -84,11 +127,13 @@ describe("filterPlaces", () => {
   it("keeps only places that pass every filter that is set (AND across filters)", () => {
     // Arrange: each filter on its own would keep more places:
     // "hendrix" → Electric Lady, Café Wha?; venue → CBGB, Café Wha?, Village Vanguard;
-    // rock → CBGB, Electric Lady, Café Wha?; 1950s–1960s → Café Wha?, Village Vanguard.
+    // rock → CBGB, Electric Lady, Café Wha?; Greenwich Village → CBGB, Electric Lady,
+    // Café Wha?; 1950s–1960s → Café Wha?, Village Vanguard.
     const allFiltersSet: PlaceFilters = {
       searchQuery: "hendrix",
       selectedCategories: ["venue"],
       selectedGenres: ["rock"],
+      selectedNeighborhoods: ["Greenwich Village"],
       startDecade: "1950s",
       endDecade: "1960s",
     };
@@ -96,7 +141,7 @@ describe("filterPlaces", () => {
     // Act
     const results = filterPlaces(allPlaces, allFiltersSet);
 
-    // Assert: only Café Wha? passes all four.
+    // Assert: only Café Wha? passes all five.
     expect(idsOf(results)).toEqual(["cafe-wha"]);
   });
 
@@ -117,6 +162,7 @@ describe("filterPlaces", () => {
       searchQuery: "rock",
       selectedCategories: ["venue", "studio"],
       selectedGenres: ["rock"],
+      selectedNeighborhoods: ["East Village"],
       startDecade: "1970s",
       endDecade: "1990s",
     };

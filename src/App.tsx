@@ -8,7 +8,14 @@ import { places } from "./data/places";
 import type { CoveredArea } from "./lib/coveredArea";
 import { filterPlaces, type PlaceFilters } from "./lib/filterPlaces";
 import { findSelectedPlace } from "./lib/selection";
-import { DECADES, type Decade, type Genre, type Place, type PlaceCategory } from "./types/place";
+import {
+  DECADES,
+  type Decade,
+  type Genre,
+  type Neighborhood,
+  type Place,
+  type PlaceCategory,
+} from "./types/place";
 import "./App.css";
 
 // The card's latest measurement, tagged with the place it was measured for.
@@ -32,16 +39,33 @@ function App() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<PlaceCategory[]>([]);
   const [selectedGenres, setSelectedGenres] = useState<Genre[]>([]);
+  // Always empty for now (no neighborhood filter in the sidebar yet); step 4 adds the
+  // setter and its change handler.
+  const [selectedNeighborhoods] = useState<Neighborhood[]>([]);
   const [startDecade, setStartDecade] = useState<Decade>(FIRST_DECADE);
   const [endDecade, setEndDecade] = useState<Decade>(LAST_DECADE);
 
   // The filters as they are right now, in one object. useMemo keeps it the same object
-  // until one of the five values changes, so it's safe to use as a dependency below.
+  // until one of the six values changes, so it's safe to use as a dependency below.
   // Each change handler also copies it and replaces only the filter it changes, to check
   // the next results before React re-renders.
   const currentFilters = useMemo<PlaceFilters>(
-    () => ({ searchQuery, selectedCategories, selectedGenres, startDecade, endDecade }),
-    [searchQuery, selectedCategories, selectedGenres, startDecade, endDecade],
+    () => ({
+      searchQuery,
+      selectedCategories,
+      selectedGenres,
+      selectedNeighborhoods,
+      startDecade,
+      endDecade,
+    }),
+    [
+      searchQuery,
+      selectedCategories,
+      selectedGenres,
+      selectedNeighborhoods,
+      startDecade,
+      endDecade,
+    ],
   );
 
   // The places that pass every filter. Re-runs only when a filter changes, not when
