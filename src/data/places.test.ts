@@ -3,6 +3,7 @@ import {
   BOROUGHS,
   DECADES,
   GENRES,
+  NEIGHBORHOODS,
   PLACE_CATEGORIES,
   PLACE_STATUSES,
   type Place,
@@ -31,6 +32,10 @@ const REQUIRED_TEXT_FIELDS = [
   "shortDescription",
   "story",
 ] as const satisfies readonly (keyof Place)[];
+
+// A place is in one neighborhood; a second is allowed only when it sits right on the
+// border street between two (e.g. CBGB on the Bowery). More than two is a data mistake.
+const MAXIMUM_NEIGHBORHOODS_PER_PLACE = 2;
 
 function isHttpsUrl(possibleUrl: string): boolean {
   try {
@@ -85,6 +90,24 @@ describe("places data", () => {
       expect(place.decades.length).toBeGreaterThan(0);
     });
 
+    // Same reason as genres and decades: with no neighborhood, a place would vanish
+    // as soon as a neighborhood filter is on.
+    it("has one or two neighborhoods", () => {
+      expect(place.neighborhoods.length).toBeGreaterThanOrEqual(1);
+      expect(place.neighborhoods.length).toBeLessThanOrEqual(MAXIMUM_NEIGHBORHOODS_PER_PLACE);
+    });
+
+    it("lists each neighborhood only once", () => {
+      // Act
+      const duplicateNeighborhoods = place.neighborhoods.filter(
+        (neighborhood, neighborhoodIndex) =>
+          place.neighborhoods.indexOf(neighborhood) !== neighborhoodIndex,
+      );
+
+      // Assert: listing the duplicates gives a useful failure message.
+      expect(duplicateNeighborhoods).toEqual([]);
+    });
+
     it("gives every source a label and an https URL", () => {
       for (const source of place.sources) {
         expect(source.label.trim()).not.toBe("");
@@ -109,6 +132,14 @@ describe("places data", () => {
       }
       for (const decade of place.decades) {
         expect(DECADES).toContain(decade);
+      }
+    });
+
+    // TypeScript already rejects unknown names in places.ts; this keeps protecting the
+    // data if it ever comes from JSON or Firestore.
+    it("only uses official neighborhood names", () => {
+      for (const neighborhood of place.neighborhoods) {
+        expect(NEIGHBORHOODS, `neighborhood "${neighborhood}"`).toContain(neighborhood);
       }
     });
   });
