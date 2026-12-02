@@ -1,9 +1,17 @@
 import { useId } from "react";
 import { formatPlaceCount } from "../lib/placeFormatting";
-import { DECADES, type Decade, type Genre, type Place, type PlaceCategory } from "../types/place";
+import {
+  DECADES,
+  type Decade,
+  type Genre,
+  type Neighborhood,
+  type Place,
+  type PlaceCategory,
+} from "../types/place";
 import CategoryFilter from "./CategoryFilter";
 import DecadeRangeSlider from "./DecadeRangeSlider";
 import GenreFilter from "./GenreFilter";
+import NeighborhoodFilter from "./NeighborhoodFilter";
 import PlaceList from "./PlaceList";
 import SearchBox from "./SearchBox";
 import "./Sidebar.css";
@@ -18,6 +26,8 @@ interface SidebarProps {
   onSelectedCategoriesChange: (selectedCategories: PlaceCategory[]) => void;
   selectedGenres: Genre[];
   onSelectedGenresChange: (selectedGenres: Genre[]) => void;
+  selectedNeighborhoods: Neighborhood[];
+  onSelectedNeighborhoodsChange: (selectedNeighborhoods: Neighborhood[]) => void;
   startDecade: Decade;
   endDecade: Decade;
   onDecadeRangeChange: (startDecade: Decade, endDecade: Decade) => void;
@@ -33,6 +43,8 @@ function Sidebar({
   onSelectedCategoriesChange,
   selectedGenres,
   onSelectedGenresChange,
+  selectedNeighborhoods,
+  onSelectedNeighborhoodsChange,
   startDecade,
   endDecade,
   onDecadeRangeChange,
@@ -46,7 +58,10 @@ function Sidebar({
   const decadeRangeIsActive =
     startDecade !== DECADES[0] || endDecade !== DECADES[DECADES.length - 1];
   const someFilterIsActive =
-    selectedCategories.length > 0 || selectedGenres.length > 0 || decadeRangeIsActive;
+    selectedCategories.length > 0 ||
+    selectedGenres.length > 0 ||
+    selectedNeighborhoods.length > 0 ||
+    decadeRangeIsActive;
   const emptyMessage =
     trimmedSearchQuery === ""
       ? "No places match the selected filters."
@@ -72,6 +87,10 @@ function Sidebar({
         <GenreFilter
           selectedGenres={selectedGenres}
           onSelectedGenresChange={onSelectedGenresChange}
+        />
+        <NeighborhoodFilter
+          selectedNeighborhoods={selectedNeighborhoods}
+          onSelectedNeighborhoodsChange={onSelectedNeighborhoodsChange}
         />
         <DecadeRangeSlider
           startDecade={startDecade}

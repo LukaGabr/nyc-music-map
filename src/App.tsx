@@ -35,13 +35,12 @@ function App() {
   // stored; the place itself is looked up from the data, so the two can never disagree.
   const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
 
-  // The search text, selected categories, selected genres and decade range.
+  // The search text, selected categories, selected genres, selected neighborhoods and
+  // decade range.
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategories, setSelectedCategories] = useState<PlaceCategory[]>([]);
   const [selectedGenres, setSelectedGenres] = useState<Genre[]>([]);
-  // Always empty for now (no neighborhood filter in the sidebar yet); step 4 adds the
-  // setter and its change handler.
-  const [selectedNeighborhoods] = useState<Neighborhood[]>([]);
+  const [selectedNeighborhoods, setSelectedNeighborhoods] = useState<Neighborhood[]>([]);
   const [startDecade, setStartDecade] = useState<Decade>(FIRST_DECADE);
   const [endDecade, setEndDecade] = useState<Decade>(LAST_DECADE);
 
@@ -142,6 +141,13 @@ function App() {
     );
   };
 
+  const changeSelectedNeighborhoods = (nextSelectedNeighborhoods: Neighborhood[]) => {
+    setSelectedNeighborhoods(nextSelectedNeighborhoods);
+    clearSelectionIfHidden(
+      filterPlaces(places, { ...currentFilters, selectedNeighborhoods: nextSelectedNeighborhoods }),
+    );
+  };
+
   // Choosing a place in the list also switches a phone to the map, so the card and the
   // glide to the pin are visible. On desktop the map is always visible; no effect there.
   const selectPlaceFromList = (placeId: string) => {
@@ -164,6 +170,8 @@ function App() {
           onSelectedCategoriesChange={changeSelectedCategories}
           selectedGenres={selectedGenres}
           onSelectedGenresChange={changeSelectedGenres}
+          selectedNeighborhoods={selectedNeighborhoods}
+          onSelectedNeighborhoodsChange={changeSelectedNeighborhoods}
           startDecade={startDecade}
           endDecade={endDecade}
           onDecadeRangeChange={changeDecadeRange}
