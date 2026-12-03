@@ -19,6 +19,7 @@ import {
   type CoveredArea,
 } from "../lib/coveredArea";
 import { isPitch3D } from "../lib/mapPitch";
+import { NYC_BOUNDS, toPaddedMapBounds } from "../lib/nycBounds";
 import { buildNeighborhoodFog } from "../lib/neighborhoodFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
@@ -47,6 +48,18 @@ const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 // MapLibre always takes coordinates as [longitude, latitude].
 const GREENWICH_VILLAGE_CENTER: [number, number] = [-73.995, 40.73];
 const INITIAL_ZOOM = 15;
+
+// Keep the map on New York City. MapLibre keeps the whole visible area inside
+// maxBounds (zooming in if the screen would show more), so the box is the city plus
+// 20 km on every side: enough for a phone in portrait (a tall, narrow view) to still
+// see the whole city's width zoomed out. On desktop, this box is what stops zooming out,
+// at about "all five boroughs plus a margin".
+const MAP_BOUNDS_PADDING_KILOMETERS = 20;
+const MAP_MAX_BOUNDS = toPaddedMapBounds(NYC_BOUNDS, MAP_BOUNDS_PADDING_KILOMETERS);
+// A floor under the box's own limit: low enough never to stop a small phone from seeing
+// the whole city (it needs about 8.8), and never reached on desktop (the box stops
+// zooming out first, at about 9.4).
+const MAP_MIN_ZOOM = 8.5;
 
 // 3D buildings. The map style's vector data (its source is named "openmaptiles") has a
 // "building" layer with each building's height in metres ("render_height") and the
@@ -191,6 +204,8 @@ function MapView({
       style: MAP_STYLE_URL,
       center: GREENWICH_VILLAGE_CENTER,
       zoom: INITIAL_ZOOM,
+      maxBounds: MAP_MAX_BOUNDS,
+      minZoom: MAP_MIN_ZOOM,
       // The attribution control is on by default; it shows the map data credits.
     });
     // Zoom, compass and 3D buttons. Top-left, because the details card covers the
