@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { NYC_BOUNDS } from "../lib/nycBounds";
 import {
   BOROUGHS,
   DECADES,
@@ -14,15 +15,6 @@ import { places } from "./places";
 // (a flipped coordinate, a duplicate id, an http link) before they reach the map.
 // TypeScript already rejects unknown categories, genres etc. in a .ts file, but the
 // list checks below keep protecting you if the data ever moves to JSON or a CMS.
-
-// A box around the five boroughs. A pin outside it is almost certainly a typo
-// or a latitude/longitude mix-up.
-const NEW_YORK_CITY_BOUNDS = {
-  minimumLatitude: 40.47,
-  maximumLatitude: 40.93,
-  minimumLongitude: -74.27,
-  maximumLongitude: -73.68,
-};
 
 // Text fields that must contain real text (not empty, not just spaces).
 const REQUIRED_TEXT_FIELDS = [
@@ -65,11 +57,13 @@ describe("places data", () => {
 
   // One group of tests per place, named after its id, so a failure says which place.
   describe.each(places)("$id", (place) => {
+    // A pin outside the box around the five boroughs is almost certainly a typo or a
+    // latitude/longitude mix-up.
     it("has coordinates inside New York City", () => {
-      expect(place.latitude).toBeGreaterThanOrEqual(NEW_YORK_CITY_BOUNDS.minimumLatitude);
-      expect(place.latitude).toBeLessThanOrEqual(NEW_YORK_CITY_BOUNDS.maximumLatitude);
-      expect(place.longitude).toBeGreaterThanOrEqual(NEW_YORK_CITY_BOUNDS.minimumLongitude);
-      expect(place.longitude).toBeLessThanOrEqual(NEW_YORK_CITY_BOUNDS.maximumLongitude);
+      expect(place.latitude).toBeGreaterThanOrEqual(NYC_BOUNDS.southLatitude);
+      expect(place.latitude).toBeLessThanOrEqual(NYC_BOUNDS.northLatitude);
+      expect(place.longitude).toBeGreaterThanOrEqual(NYC_BOUNDS.westLongitude);
+      expect(place.longitude).toBeLessThanOrEqual(NYC_BOUNDS.eastLongitude);
     });
 
     it.each(REQUIRED_TEXT_FIELDS)("has a non-empty %s", (fieldName) => {
