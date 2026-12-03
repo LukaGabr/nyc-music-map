@@ -12,21 +12,21 @@ import "./MapView.css";
 // "?url" tells Vite: don't run this file, just give me its URL. Vite serves it as-is in
 // dev and copies it into dist/assets (with a hashed name) in production builds.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-// Same trick for the neighborhood shapes: Vite copies the file as-is into dist/assets
-// (hashed name, so browsers refetch it only when it changes) and gives us its URL.
-// MapLibre downloads and parses it in its worker, so it stays out of the JS bundle.
-import neighborhoodBoundariesUrl from "../data/neighborhoodBoundaries.geojson?url";
+import { neighborhoodBoundaries } from "../data/neighborhoodBoundaries";
 import {
   isPointComfortablyVisible,
   offsetToVisibleAreaCenter,
   type CoveredArea,
 } from "../lib/coveredArea";
 import { isPitch3D } from "../lib/mapPitch";
+import { buildNeighborhoodFog } from "../lib/neighborhoodFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
 import {
   BUILDING_COLOR,
   CATEGORY_COLORS,
+  NEIGHBORHOOD_FOG_COLOR,
+  NEIGHBORHOOD_FOG_OPACITY,
   NEIGHBORHOOD_OUTLINE_COLOR,
   PIN_OUTLINE_COLOR,
   SELECTED_PIN_OUTLINE_COLOR,
@@ -77,9 +77,8 @@ const BUILDINGS_LIGHT_INTENSITY = 0.15;
 type CirclePaint = NonNullable<Extract<AddLayerObject, { type: "circle" }>["paint"]>;
 type LinePaint = NonNullable<Extract<AddLayerObject, { type: "line" }>["paint"]>;
 
-// Outlines around the selected neighborhoods, drawn on the ground just under the 3D
-// buildings (see where the layer is added). Thin and calm: a hairline when zoomed out,
-// a little thicker up close.
+// Outlines around the selected neighborhoods, drawn on top of the fog (see where the
+// layer is added). Thin and calm: a hairline when zoomed out, a little thicker up close.
 const NEIGHBORHOODS_SOURCE_ID = "neighborhoods";
 const NEIGHBORHOOD_OUTLINES_LAYER_ID = "neighborhood-outlines";
 const NEIGHBORHOOD_OUTLINE_WIDTH_BY_ZOOM: LinePaint["line-width"] = [
@@ -94,9 +93,15 @@ const NEIGHBORHOOD_OUTLINE_WIDTH_BY_ZOOM: LinePaint["line-width"] = [
   2.5,
 ];
 
+// Fog over everything except the selected neighborhoods: one world-sized shape with a
+// hole per selected neighborhood, rebuilt by buildNeighborhoodFog when the selection
+// changes.
+const NEIGHBORHOOD_FOG_SOURCE_ID = "neighborhood-fog";
+const NEIGHBORHOOD_FOG_LAYER_ID = "neighborhood-fog";
+
 // Names we give our source (the data) and layers (how the data is drawn).
-// From bottom to top: the base map's ground, roads and flat buildings, then the
-// neighborhood outlines, the 3D buildings, the base map's labels, and finally our
+// From bottom to top: the base map's ground, roads and flat buildings, then the 3D
+// buildings, the neighborhood fog and outlines, the base map's labels, and finally our
 // layers in the order they are added: hit area, then pins, then the selected pin.
 const PLACES_SOURCE_ID = "places";
 const PLACES_HIT_AREA_LAYER_ID = "places-hit-area";
@@ -265,17 +270,39 @@ function MapView({
         );
       }
 
-      // The neighborhood shapes. Given a URL, MapLibre downloads the file itself.
+      // Fog over everything outside the selected neighborhoods. Above the 3D buildings,
+      // so buildings outside are dimmed too; under the labels, so every street name stays
+      // readable. Starts empty (nothing selected); Effect 3b fills it in.
+      mapInstance.addSource(NEIGHBORHOOD_FOG_SOURCE_ID, {
+        type: "geojson",
+        data: buildNeighborhoodFog([], neighborhoodBoundaries),
+      });
+      mapInstance.addLayer(
+        {
+          id: NEIGHBORHOOD_FOG_LAYER_ID,
+          type: "fill",
+          source: NEIGHBORHOOD_FOG_SOURCE_ID,
+          paint: {
+            "fill-color": NEIGHBORHOOD_FOG_COLOR,
+            "fill-opacity": NEIGHBORHOOD_FOG_OPACITY,
+            // Off: antialiasing draws an extra see-through line along every edge, which
+            // would leave a faint fog line where two selected neighbors meet and a darker
+            // rim around each hole. Every fog edge is a neighborhood border, and the
+            // outlines drawn on top cover it, so the hard edge never shows.
+            "fill-antialias": false,
+          },
+        },
+        firstLabelLayerId,
+      );
+
+      // The neighborhood shapes (bundled, so MapLibre doesn't download anything) and
+      // their outlines, on top of the fog: the border stays crisp instead of half-fogged,
+      // and it covers the fog's edge. Under the labels; our pins come after, on top.
+      // The filter starts empty (nothing selected); Effect 3b changes it.
       mapInstance.addSource(NEIGHBORHOODS_SOURCE_ID, {
         type: "geojson",
-        data: neighborhoodBoundariesUrl,
+        data: neighborhoodBoundaries,
       });
-
-      // Their outlines: on top of the base map's ground, roads and flat buildings, but
-      // UNDER the 3D buildings, so in 3D a building in front of a border hides it the way
-      // it hides the street. No 3D buildings (or no labels): fall back to just under the
-      // labels. Our pins are added after this, so they always stay on top.
-      // The filter starts empty (nothing selected); Effect 3b changes it.
       mapInstance.addLayer(
         {
           id: NEIGHBORHOOD_OUTLINES_LAYER_ID,
@@ -288,7 +315,7 @@ function MapView({
             "line-width": NEIGHBORHOOD_OUTLINE_WIDTH_BY_ZOOM,
           },
         },
-        mapInstance.getLayer(BUILDINGS_3D_LAYER_ID) ? BUILDINGS_3D_LAYER_ID : firstLabelLayerId,
+        firstLabelLayerId,
       );
 
       mapInstance.addSource(PLACES_SOURCE_ID, {
@@ -370,15 +397,18 @@ function MapView({
     ]);
   }, [map, selectedPlaceId]);
 
-  // Effect 3b: outline only the selected neighborhoods. Only the filter changes; the
-  // source and layer stay, so nothing is downloaded or rebuilt. Safe from the start:
-  // map is only set at the end of the "load" handler, after this layer was added.
+  // Effect 3b: outline the selected neighborhoods and fog everything else. The layers
+  // stay; only the outline filter and the fog's data change. Safe from the start: map
+  // is only set at the end of the "load" handler, after both layers were added.
   useEffect(() => {
     if (!map) return;
     map.setFilter(
       NEIGHBORHOOD_OUTLINES_LAYER_ID,
       buildSelectedNeighborhoodsFilter(selectedNeighborhoods),
     );
+    map
+      .getSource<GeoJSONSource>(NEIGHBORHOOD_FOG_SOURCE_ID)
+      ?.setData(buildNeighborhoodFog(selectedNeighborhoods, neighborhoodBoundaries));
   }, [map, selectedNeighborhoods]);
 
   // Effect: keep the 3D button's landing spot in step with the selection and the card.

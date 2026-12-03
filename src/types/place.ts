@@ -1,3 +1,5 @@
+import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
+
 // Each fixed list below is defined once as a runtime array ("as const" keeps the exact strings),
 // and its type is derived from that array. This way filter UIs can loop over the array,
 // and the type can never drift out of sync with it.
@@ -182,3 +184,11 @@ export interface Place {
   // Whether the facts in this entry have been checked against the sources.
   verified: boolean;
 }
+
+// Every neighborhood's shape, as stored in src/data/neighborhoodBoundaries.geojson.
+// name is a plain string here because it comes from a file; the data test checks that
+// every name is one of NEIGHBORHOODS.
+export type NeighborhoodShapeCollection = FeatureCollection<
+  Polygon | MultiPolygon,
+  { name: string }
+>;

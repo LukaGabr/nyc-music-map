@@ -3,6 +3,8 @@ import type { PlaceCategory } from "./types/place";
 // Colors needed by code that can't read CSS variables (MapLibre draws on a canvas,
 // so it never sees index.css). Keep COLOR_ACCENT in sync with --color-accent there.
 export const COLOR_ACCENT = "#D9412B";
+// Keep in sync with --color-paper in index.css.
+export const COLOR_PAPER = "#F5F5F2";
 // Keep in sync with --color-ink in index.css.
 export const COLOR_INK = "#111214";
 // Keep in sync with --color-ink-muted in index.css.
@@ -36,3 +38,9 @@ export const BUILDING_COLOR = "#EEECE7";
 // white streets) but calmer than full ink. Not a pin color, so it never reads as a
 // category, and not the accent red, which already means "venue".
 export const NEIGHBORHOOD_OUTLINE_COLOR = COLOR_INK_MUTED;
+
+// Fog over everything outside the selected neighborhoods: our page's paper color, so
+// the rest of the city fades toward the sidebar rather than going gray. 0.65 clearly
+// mutes roads, water and buildings, but the street layout stays readable.
+export const NEIGHBORHOOD_FOG_COLOR = COLOR_PAPER;
+export const NEIGHBORHOOD_FOG_OPACITY = 0.65;
