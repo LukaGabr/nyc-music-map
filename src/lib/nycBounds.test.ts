@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NYC_BOUNDS, toPaddedMapBounds, type GeographicBounds } from "./nycBounds";
+import { NYC_BOUNDS } from "./nycBounds";
 
 // [longitude, latitude], like MapLibre and GeoJSON.
 const TIMES_SQUARE: [number, number] = [-73.9855, 40.758];
@@ -38,53 +38,5 @@ describe("NYC_BOUNDS", () => {
 
   it("leaves out Yonkers, just north of the city", () => {
     expect(isInsideNycBounds(YONKERS)).toBe(false);
-  });
-});
-
-describe("toPaddedMapBounds", () => {
-  // A small box around latitude 60°, where a degree of longitude is exactly half a
-  // degree of latitude (cos 60° = 0.5), so expected values are easy.
-  const boxAt60Degrees: GeographicBounds = {
-    westLongitude: 10,
-    southLatitude: 59.9,
-    eastLongitude: 11,
-    northLatitude: 60.1,
-  };
-  const oneDegreeOfLatitudeInKilometers = 111.32;
-
-  it("puts the south-west corner first and the north-east corner second", () => {
-    const [[westLongitude, southLatitude], [eastLongitude, northLatitude]] = toPaddedMapBounds(
-      NYC_BOUNDS,
-      20,
-    );
-    expect(westLongitude).toBeLessThan(eastLongitude);
-    expect(southLatitude).toBeLessThan(northLatitude);
-  });
-
-  it("gives the exact edges with no padding", () => {
-    expect(toPaddedMapBounds(NYC_BOUNDS, 0)).toEqual([
-      [NYC_BOUNDS.westLongitude, NYC_BOUNDS.southLatitude],
-      [NYC_BOUNDS.eastLongitude, NYC_BOUNDS.northLatitude],
-    ]);
-  });
-
-  it("adds the same distance on every side", () => {
-    // Act: one degree of latitude's worth of km.
-    const [[westLongitude, southLatitude], [eastLongitude, northLatitude]] = toPaddedMapBounds(
-      boxAt60Degrees,
-      oneDegreeOfLatitudeInKilometers,
-    );
-
-    // Assert: 1° of latitude north and south; 2° of longitude east and west (at 60°).
-    expect(southLatitude).toBeCloseTo(58.9);
-    expect(northLatitude).toBeCloseTo(61.1);
-    expect(westLongitude).toBeCloseTo(8);
-    expect(eastLongitude).toBeCloseTo(13);
-  });
-
-  it("leaves NYC_BOUNDS unchanged", () => {
-    const nycBoundsBefore = structuredClone(NYC_BOUNDS);
-    toPaddedMapBounds(NYC_BOUNDS, 20);
-    expect(NYC_BOUNDS).toEqual(nycBoundsBefore);
   });
 });

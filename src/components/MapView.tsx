@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
+  LngLat,
   MapLibreMap,
   setWorkerUrl,
   type AddLayerObject,
@@ -13,13 +14,14 @@ import "./MapView.css";
 // dev and copies it into dist/assets (with a hashed name) in production builds.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { neighborhoodBoundaries } from "../data/neighborhoodBoundaries";
+import { constrainCameraToCity } from "../lib/cityCameraConstraint";
 import {
   isPointComfortablyVisible,
   offsetToVisibleAreaCenter,
   type CoveredArea,
 } from "../lib/coveredArea";
 import { isPitch3D } from "../lib/mapPitch";
-import { NYC_BOUNDS, toPaddedMapBounds } from "../lib/nycBounds";
+import { NYC_BOUNDS } from "../lib/nycBounds";
 import { buildNeighborhoodFog } from "../lib/neighborhoodFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
@@ -49,17 +51,13 @@ const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const GREENWICH_VILLAGE_CENTER: [number, number] = [-73.995, 40.73];
 const INITIAL_ZOOM = 15;
 
-// Keep the map on New York City. MapLibre keeps the whole visible area inside
-// maxBounds (zooming in if the screen would show more), so the box is the city plus
-// 20 km on every side: enough for a phone in portrait (a tall, narrow view) to still
-// see the whole city's width zoomed out. On desktop, this box is what stops zooming out,
-// at about "all five boroughs plus a margin".
-const MAP_BOUNDS_PADDING_KILOMETERS = 20;
-const MAP_MAX_BOUNDS = toPaddedMapBounds(NYC_BOUNDS, MAP_BOUNDS_PADDING_KILOMETERS);
-// A floor under the box's own limit: low enough never to stop a small phone from seeing
-// the whole city (it needs about 8.8), and never reached on desktop (the box stops
-// zooming out first, at about 9.4).
-const MAP_MIN_ZOOM = 8.5;
+// Keep the map on New York City (see constrainCameraToCity): zoomed all the way out,
+// the whole city fits the screen with this much room around it; zoomed in, you can pan
+// only this far past its edges, so the city never leaves the screen.
+const CITY_EDGE_MARGIN_PIXELS = 40;
+// The lowest zoom ever allowed. The real limit is "the city fits this screen"; this
+// floor only matters for a hidden (0×0) or tiny map. Below a landscape phone's ~8.3.
+const MAP_MIN_ZOOM = 7;
 
 // 3D buildings. The map style's vector data (its source is named "openmaptiles") has a
 // "building" layer with each building's height in metres ("render_height") and the
@@ -204,9 +202,30 @@ function MapView({
       style: MAP_STYLE_URL,
       center: GREENWICH_VILLAGE_CENTER,
       zoom: INITIAL_ZOOM,
-      maxBounds: MAP_MAX_BOUNDS,
       minZoom: MAP_MIN_ZOOM,
       // The attribution control is on by default; it shows the map data credits.
+    });
+    // Replaces MapLibre's own limits (maxBounds, minZoom) with ours, which depend on
+    // the zoom and the map's size. MapLibre calls this for every camera change (pan,
+    // zoom, glide, resize) and uses the answer; the − button also asks it where zooming
+    // out stops. The canvas size is the size MapLibre is drawing at right now. Set
+    // right after creation: the starting view (Greenwich Village, zoom 15) is allowed.
+    mapInstance.setTransformConstrain((requestedCenter, requestedZoom) => {
+      const mapCanvas = mapInstance.getCanvas();
+      const constrainedCamera = constrainCameraToCity(
+        { longitude: requestedCenter.lng, latitude: requestedCenter.lat, zoom: requestedZoom },
+        { width: mapCanvas.clientWidth, height: mapCanvas.clientHeight },
+        {
+          cityBounds: NYC_BOUNDS,
+          edgeMarginPixels: CITY_EDGE_MARGIN_PIXELS,
+          lowestZoom: MAP_MIN_ZOOM,
+          highestZoom: mapInstance.getMaxZoom(),
+        },
+      );
+      return {
+        center: new LngLat(constrainedCamera.longitude, constrainedCamera.latitude),
+        zoom: constrainedCamera.zoom,
+      };
     });
     // Zoom, compass and 3D buttons. Top-left, because the details card covers the
     // top-right corner on desktop.
