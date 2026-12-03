@@ -12,20 +12,26 @@ import "./MapView.css";
 // "?url" tells Vite: don't run this file, just give me its URL. Vite serves it as-is in
 // dev and copies it into dist/assets (with a hashed name) in production builds.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+// Same trick for the neighborhood shapes: Vite copies the file as-is into dist/assets
+// (hashed name, so browsers refetch it only when it changes) and gives us its URL.
+// MapLibre downloads and parses it in its worker, so it stays out of the JS bundle.
+import neighborhoodBoundariesUrl from "../data/neighborhoodBoundaries.geojson?url";
 import {
   isPointComfortablyVisible,
   offsetToVisibleAreaCenter,
   type CoveredArea,
 } from "../lib/coveredArea";
 import { isPitch3D } from "../lib/mapPitch";
+import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
 import {
   BUILDING_COLOR,
   CATEGORY_COLORS,
+  NEIGHBORHOOD_OUTLINE_COLOR,
   PIN_OUTLINE_COLOR,
   SELECTED_PIN_OUTLINE_COLOR,
 } from "../theme";
-import { PLACE_CATEGORIES, type Place } from "../types/place";
+import { PLACE_CATEGORIES, type Neighborhood, type Place } from "../types/place";
 import { NavigationWith3DToggleControl, type CameraFocus } from "./NavigationWith3DToggleControl";
 
 // MapLibre does its heavy lifting (parsing map tiles) in a Web Worker, a separate script
@@ -65,10 +71,33 @@ const BUILDINGS_3D_OPACITY = 0.6;
 // The light affects only 3D (fill-extrusion) layers, and ours is the only one.
 const BUILDINGS_LIGHT_INTENSITY = 0.15;
 
+// The "paint" options of a circle or line layer, taken from MapLibre's own types, so
+// style values defined on their own (like the color expression below) are still checked
+// by TypeScript.
+type CirclePaint = NonNullable<Extract<AddLayerObject, { type: "circle" }>["paint"]>;
+type LinePaint = NonNullable<Extract<AddLayerObject, { type: "line" }>["paint"]>;
+
+// Outlines around the selected neighborhoods, drawn on the ground just under the 3D
+// buildings (see where the layer is added). Thin and calm: a hairline when zoomed out,
+// a little thicker up close.
+const NEIGHBORHOODS_SOURCE_ID = "neighborhoods";
+const NEIGHBORHOOD_OUTLINES_LAYER_ID = "neighborhood-outlines";
+const NEIGHBORHOOD_OUTLINE_WIDTH_BY_ZOOM: LinePaint["line-width"] = [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  12,
+  1,
+  15,
+  1.5,
+  18,
+  2.5,
+];
+
 // Names we give our source (the data) and layers (how the data is drawn).
-// Our layers are drawn in the order they are added, on top of the whole base map:
-// hit area, then pins, then the selected pin. (The 3D buildings go lower, under the
-// base map's labels.)
+// From bottom to top: the base map's ground, roads and flat buildings, then the
+// neighborhood outlines, the 3D buildings, the base map's labels, and finally our
+// layers in the order they are added: hit area, then pins, then the selected pin.
 const PLACES_SOURCE_ID = "places";
 const PLACES_HIT_AREA_LAYER_ID = "places-hit-area";
 const PLACES_LAYER_ID = "places-circles";
@@ -90,10 +119,6 @@ const SELECTED_PIN_COMFORT_MARGIN = 48;
 
 // A filter that matches no feature (no place has an empty id).
 const MATCH_NO_PLACE = "";
-
-// The "paint" options of a circle layer, taken from MapLibre's own types, so the shared
-// color expression below is checked by TypeScript even though it's defined on its own.
-type CirclePaint = NonNullable<Extract<AddLayerObject, { type: "circle" }>["paint"]>;
 
 // The category list split into its first item and the rest (used by the color expression).
 const [firstCategory, ...otherCategories] = PLACE_CATEGORIES;
@@ -119,9 +144,17 @@ interface MapViewProps {
   // The part of the map hidden behind an overlay (the details card), or null if
   // nothing covers it or it hasn't been measured yet.
   coveredArea: CoveredArea | null;
+  // Neighborhoods to outline on the map (none: no outlines).
+  selectedNeighborhoods: readonly Neighborhood[];
 }
 
-function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapViewProps) {
+function MapView({
+  places,
+  selectedPlaceId,
+  onSelectPlace,
+  coveredArea,
+  selectedNeighborhoods,
+}: MapViewProps) {
   // The <div> MapLibre draws the map into.
   const mapContainerRef = useRef<HTMLDivElement>(null);
   // The map, stored in state (not a ref) and only set once it has finished loading.
@@ -169,15 +202,18 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
 
     // Sources and layers can only be added once the style has loaded.
     const loadSubscription = mapInstance.on("load", () => {
+      // The first "symbol" layer is where the base map's labels start; our ground-level
+      // layers go under it so street names stay readable.
+      // undefined (no labels found) means "on top", still under our pins.
+      const firstLabelLayerId = mapInstance
+        .getStyle()
+        .layers.find((layer) => layer.type === "symbol")?.id;
+
       // 3D buildings, drawn under the base map's labels, so street names stay readable,
-      // and under our pins (added below, on top of everything). The first "symbol"
-      // layer is where the labels start.
+      // and under our pins (added below, on top of everything).
       if (mapInstance.getSource(BASE_MAP_VECTOR_SOURCE_ID)) {
         // Soft light, so walls are only a little darker than roofs.
         mapInstance.setLight({ intensity: BUILDINGS_LIGHT_INTENSITY });
-        const firstLabelLayerId = mapInstance
-          .getStyle()
-          .layers.find((layer) => layer.type === "symbol")?.id;
         mapInstance.addLayer(
           {
             id: BUILDINGS_3D_LAYER_ID,
@@ -225,10 +261,35 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
               "fill-extrusion-vertical-gradient": false,
             },
           },
-          // undefined (no labels found) means "on top", still under our pins.
           firstLabelLayerId,
         );
       }
+
+      // The neighborhood shapes. Given a URL, MapLibre downloads the file itself.
+      mapInstance.addSource(NEIGHBORHOODS_SOURCE_ID, {
+        type: "geojson",
+        data: neighborhoodBoundariesUrl,
+      });
+
+      // Their outlines: on top of the base map's ground, roads and flat buildings, but
+      // UNDER the 3D buildings, so in 3D a building in front of a border hides it the way
+      // it hides the street. No 3D buildings (or no labels): fall back to just under the
+      // labels. Our pins are added after this, so they always stay on top.
+      // The filter starts empty (nothing selected); Effect 3b changes it.
+      mapInstance.addLayer(
+        {
+          id: NEIGHBORHOOD_OUTLINES_LAYER_ID,
+          type: "line",
+          source: NEIGHBORHOODS_SOURCE_ID,
+          filter: buildSelectedNeighborhoodsFilter([]),
+          layout: { "line-join": "round", "line-cap": "round" },
+          paint: {
+            "line-color": NEIGHBORHOOD_OUTLINE_COLOR,
+            "line-width": NEIGHBORHOOD_OUTLINE_WIDTH_BY_ZOOM,
+          },
+        },
+        mapInstance.getLayer(BUILDINGS_3D_LAYER_ID) ? BUILDINGS_3D_LAYER_ID : firstLabelLayerId,
+      );
 
       mapInstance.addSource(PLACES_SOURCE_ID, {
         type: "geojson",
@@ -308,6 +369,17 @@ function MapView({ places, selectedPlaceId, onSelectPlace, coveredArea }: MapVie
       selectedPlaceId ?? MATCH_NO_PLACE,
     ]);
   }, [map, selectedPlaceId]);
+
+  // Effect 3b: outline only the selected neighborhoods. Only the filter changes; the
+  // source and layer stay, so nothing is downloaded or rebuilt. Safe from the start:
+  // map is only set at the end of the "load" handler, after this layer was added.
+  useEffect(() => {
+    if (!map) return;
+    map.setFilter(
+      NEIGHBORHOOD_OUTLINES_LAYER_ID,
+      buildSelectedNeighborhoodsFilter(selectedNeighborhoods),
+    );
+  }, [map, selectedNeighborhoods]);
 
   // Effect: keep the 3D button's landing spot in step with the selection and the card.
   useEffect(() => {

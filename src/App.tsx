@@ -191,6 +191,7 @@ function App() {
             selectedPlaceId={visibleSelectedPlaceId}
             onSelectPlace={setSelectedPlaceId}
             coveredArea={mapCoveredArea}
+            selectedNeighborhoods={selectedNeighborhoods}
           />
           <MapLegend />
           {/* key: a different place gives a fresh card, so focus moves into it again
