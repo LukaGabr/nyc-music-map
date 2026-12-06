@@ -79,3 +79,19 @@ export function buildNeighborhoodFog(
       .map((shape) => shape.geometry),
   );
 }
+
+// Which of the map's two fogs to show. Never both, so they can't stack into a darker
+// fog. Selected neighborhoods win; otherwise the city fog, once its outline has loaded;
+// until then (or if loading failed), none.
+export type VisibleFog = "neighborhood" | "city" | "none";
+
+export function chooseVisibleFog({
+  selectedNeighborhoods,
+  isCityOutlineLoaded,
+}: {
+  selectedNeighborhoods: readonly Neighborhood[];
+  isCityOutlineLoaded: boolean;
+}): VisibleFog {
+  if (selectedNeighborhoods.length > 0) return "neighborhood";
+  return isCityOutlineLoaded ? "city" : "none";
+}

@@ -1,7 +1,12 @@
 import type { MultiPolygon, Polygon, Position } from "geojson";
 import { describe, expect, it } from "vitest";
 import type { NeighborhoodShapeCollection } from "../types/place";
-import { buildFogAroundShapes, buildNeighborhoodFog, isRingCounterclockwise } from "./mapFog";
+import {
+  buildFogAroundShapes,
+  buildNeighborhoodFog,
+  chooseVisibleFog,
+  isRingCounterclockwise,
+} from "./mapFog";
 
 // A closed counter-clockwise square with its lower-left corner at (x, y).
 function counterclockwiseSquare(x: number, y: number, size = 1): Position[] {
@@ -181,5 +186,25 @@ describe("buildFogAroundShapes", () => {
     expect(holes).toHaveLength(2);
     for (const hole of holes) expect(isRingCounterclockwise(hole)).toBe(false);
     expect(islands).toEqual([[[...innerHoleClockwise].reverse()]]);
+  });
+});
+
+describe("chooseVisibleFog", () => {
+  it("shows the city fog when no neighborhood is selected and the outline has loaded", () => {
+    expect(chooseVisibleFog({ selectedNeighborhoods: [], isCityOutlineLoaded: true })).toBe("city");
+  });
+
+  it("shows no fog when no neighborhood is selected and the outline hasn't loaded", () => {
+    expect(chooseVisibleFog({ selectedNeighborhoods: [], isCityOutlineLoaded: false })).toBe(
+      "none",
+    );
+  });
+
+  it("shows the neighborhood fog when neighborhoods are selected, loaded or not", () => {
+    for (const isCityOutlineLoaded of [true, false]) {
+      expect(
+        chooseVisibleFog({ selectedNeighborhoods: ["East Village"], isCityOutlineLoaded }),
+      ).toBe("neighborhood");
+    }
   });
 });

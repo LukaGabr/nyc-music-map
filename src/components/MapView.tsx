@@ -13,6 +13,7 @@ import "./MapView.css";
 // "?url" tells Vite: don't run this file, just give me its URL. Vite serves it as-is in
 // dev and copies it into dist/assets (with a hashed name) in production builds.
 import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { fetchCityOutlineShape } from "../data/cityOutline";
 import { neighborhoodBoundaries } from "../data/neighborhoodBoundaries";
 import { constrainCameraToCity } from "../lib/cityCameraConstraint";
 import {
@@ -22,7 +23,7 @@ import {
 } from "../lib/coveredArea";
 import { isPitch3D } from "../lib/mapPitch";
 import { NYC_BOUNDS } from "../lib/nycBounds";
-import { buildNeighborhoodFog } from "../lib/mapFog";
+import { buildFogAroundShapes, buildNeighborhoodFog, chooseVisibleFog } from "../lib/mapFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
 import {
@@ -110,10 +111,21 @@ const NEIGHBORHOOD_OUTLINE_WIDTH_BY_ZOOM: LinePaint["line-width"] = [
 const NEIGHBORHOOD_FOG_SOURCE_ID = "neighborhood-fog";
 const NEIGHBORHOOD_FOG_LAYER_ID = "neighborhood-fog";
 
+// Fog over everything outside the city, shown when no neighborhood is selected: one
+// world-sized shape with the city outline as its hole. Its data is set once, when the
+// outline has downloaded; after that only its visibility changes (see Effect 3c).
+const CITY_FOG_SOURCE_ID = "city-fog";
+const CITY_FOG_LAYER_ID = "city-fog";
+// How long the city fog takes to fade in once its outline has downloaded, so it eases
+// in instead of popping in a moment after the map appears. A little longer than
+// MapLibre's usual 300 ms, because MapLibre is still processing the shape for part of it.
+const CITY_FOG_FADE_IN_DURATION = 400;
+
 // Names we give our source (the data) and layers (how the data is drawn).
 // From bottom to top: the base map's ground, roads and flat buildings, then the 3D
-// buildings, the neighborhood fog and outlines, the base map's labels, and finally our
-// layers in the order they are added: hit area, then pins, then the selected pin.
+// buildings, the fog (city or neighborhood, never both), the neighborhood outlines, the
+// base map's labels, and finally our layers in the order they are added: hit area, then
+// pins, then the selected pin.
 const PLACES_SOURCE_ID = "places";
 const PLACES_HIT_AREA_LAYER_ID = "places-hit-area";
 const PLACES_LAYER_ID = "places-circles";
@@ -176,6 +188,9 @@ function MapView({
   // The map, stored in state (not a ref) and only set once it has finished loading.
   // Changing state re-renders, so the effects below re-run as soon as the map is ready.
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  // Whether the city fog has its data (the city outline downloaded and turned into fog).
+  // Until then, and if the download fails, no city fog is shown.
+  const [isCityOutlineLoaded, setIsCityOutlineLoaded] = useState(false);
 
   // An "Effect Event": a function that can be called from inside an effect and always
   // sees the latest onSelectPlace, without being an effect dependency. So even if the
@@ -304,6 +319,34 @@ function MapView({
         );
       }
 
+      // Fog over everything outside the city. Same place in the layer order as the
+      // neighborhood fog below (only one of them is ever visible). Starts empty and
+      // hidden; Effect 1b fills it in and fades it in, and Effect 3c shows it.
+      mapInstance.addSource(CITY_FOG_SOURCE_ID, {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      });
+      mapInstance.addLayer(
+        {
+          id: CITY_FOG_LAYER_ID,
+          type: "fill",
+          source: CITY_FOG_SOURCE_ID,
+          layout: { visibility: "none" },
+          paint: {
+            "fill-color": MAP_FOG_COLOR,
+            // See-through until the outline arrives; Effect 1b then raises it to
+            // MAP_FOG_OPACITY, and this transition turns that into a fade-in.
+            "fill-opacity": 0,
+            "fill-opacity-transition": { duration: CITY_FOG_FADE_IN_DURATION, delay: 0 },
+            // On (unlike the neighborhood fog): the city outline is one shape with no
+            // shared borders and no outline drawn on top, so without smoothing the
+            // coastline would show pixel stair-steps.
+            "fill-antialias": true,
+          },
+        },
+        firstLabelLayerId,
+      );
+
       // Fog over everything outside the selected neighborhoods. Above the 3D buildings,
       // so buildings outside are dimmed too; under the labels, so every street name stays
       // readable. Starts empty (nothing selected); Effect 3b fills it in.
@@ -321,7 +364,7 @@ function MapView({
             "fill-opacity": MAP_FOG_OPACITY,
             // Off: antialiasing draws an extra see-through line along every edge, which
             // would leave a faint fog line where two selected neighbors meet and a darker
-            // rim around each hole. Every fog edge is a neighborhood border, and the
+            // rim around each hole. Every edge of this fog is a neighborhood border, and the
             // outlines drawn on top cover it, so the hard edge never shows.
             "fill-antialias": false,
           },
@@ -414,6 +457,38 @@ function MapView({
     };
   }, []);
 
+  // Effect 1b: download the city outline once the map has loaded, turn it into the city
+  // fog's data, and fade it in. Cancelled if the map goes away first. If it fails, log
+  // it once and leave the city fog hidden; the rest of the map works as normal.
+  useEffect(() => {
+    if (!map) return;
+    const abortController = new AbortController();
+
+    fetchCityOutlineShape(abortController.signal)
+      .then((cityOutlineShape) => {
+        // Cancelled after the download finished, but before we got here.
+        if (abortController.signal.aborted) return;
+        map
+          .getSource<GeoJSONSource>(CITY_FOG_SOURCE_ID)
+          ?.setData(buildFogAroundShapes([cityOutlineShape]));
+        // Fades in (see the layer's fill-opacity-transition). If a neighborhood is
+        // selected right now, the fade happens while hidden, and the fog appears at full
+        // opacity when the selection is cleared.
+        map.setPaintProperty(CITY_FOG_LAYER_ID, "fill-opacity", MAP_FOG_OPACITY);
+        setIsCityOutlineLoaded(true);
+      })
+      .catch((error: unknown) => {
+        // Cancelling isn't a failure: the map is going away.
+        if (abortController.signal.aborted) return;
+        console.error("Couldn't load the city outline; showing no city fog.", error);
+      });
+
+    return () => {
+      abortController.abort();
+      setIsCityOutlineLoaded(false);
+    };
+  }, [map]);
+
   // Effect 2: whenever places change, swap the source's data. The layers stay as they are
   // and simply redraw, which is much cheaper than removing and re-adding them.
   useEffect(() => {
@@ -444,6 +519,23 @@ function MapView({
       .getSource<GeoJSONSource>(NEIGHBORHOOD_FOG_SOURCE_ID)
       ?.setData(buildNeighborhoodFog(selectedNeighborhoods, neighborhoodBoundaries));
   }, [map, selectedNeighborhoods]);
+
+  // Effect 3c: show exactly one fog, or none (see chooseVisibleFog), by switching the
+  // two fog layers' visibility. Their data stays as it is.
+  useEffect(() => {
+    if (!map) return;
+    const visibleFog = chooseVisibleFog({ selectedNeighborhoods, isCityOutlineLoaded });
+    map.setLayoutProperty(
+      CITY_FOG_LAYER_ID,
+      "visibility",
+      visibleFog === "city" ? "visible" : "none",
+    );
+    map.setLayoutProperty(
+      NEIGHBORHOOD_FOG_LAYER_ID,
+      "visibility",
+      visibleFog === "neighborhood" ? "visible" : "none",
+    );
+  }, [map, selectedNeighborhoods, isCityOutlineLoaded]);
 
   // Effect: keep the 3D button's landing spot in step with the selection and the card.
   useEffect(() => {
