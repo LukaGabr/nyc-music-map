@@ -28,3 +28,25 @@ two lists drift apart.
 mapshaper prints "8 intersections could not be repaired": those are tiny slivers in the
 official data, where two neighbors' copies of the same border (e.g. the Bowery) cross.
 Simplifying snaps them onto one shared line, so the output has no crossings.
+
+## Borough boundaries
+
+`src/data/boroughBoundaries.geojson` holds the shape of each of the five boroughs, with
+the names used in `BOROUGHS` (`src/types/place.ts`). It comes from NYC Open Data's
+[Borough Boundaries](https://data.cityofnewyork.us/d/gthc-hcne) (id `gthc-hcne`, clipped
+to the shoreline; version 26c at the time of writing). Not to be confused with
+"Borough Boundaries (water areas included)". Export → GeoJSON, then keep only the name
+(renaming "Bronx" to our "The Bronx") and simplify to about 1 m, gentler than the
+neighborhoods, so piers and coastlines stay smooth up close:
+
+```sh
+npx mapshaper@0.8.17 boroughs.geojson \
+  -each 'name = boroname === "Bronx" ? "The Bronx" : boroname' \
+  -filter-fields name \
+  -simplify interval=1 keep-shapes \
+  -o format=geojson precision=0.000001 src/data/boroughBoundaries.geojson
+```
+
+mapshaper prints "61 intersections could not be repaired": the official data already
+has 73 crossing edges (`mapshaper boroughs.geojson -check-geometry`); simplifying
+removes some but not all.
