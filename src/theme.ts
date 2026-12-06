@@ -39,8 +39,9 @@ export const BUILDING_COLOR = "#EEECE7";
 // category, and not the accent red, which already means "venue".
 export const NEIGHBORHOOD_OUTLINE_COLOR = COLOR_INK_MUTED;
 
-// Fog over everything outside the selected neighborhoods: our page's paper color, so
-// the rest of the city fades toward the sidebar rather than going gray. 0.65 clearly
-// mutes roads, water and buildings, but the street layout stays readable.
-export const NEIGHBORHOOD_FOG_COLOR = COLOR_PAPER;
-export const NEIGHBORHOOD_FOG_OPACITY = 0.65;
+// Fog over the part of the map we're not focusing on (outside the selected
+// neighborhoods, or outside the city when none is selected): our page's paper color, so
+// it fades toward the sidebar rather than going gray. 0.65 clearly mutes roads, water
+// and buildings, but the street layout stays readable.
+export const MAP_FOG_COLOR = COLOR_PAPER;
+export const MAP_FOG_OPACITY = 0.65;

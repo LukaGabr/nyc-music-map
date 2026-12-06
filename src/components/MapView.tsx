@@ -22,14 +22,14 @@ import {
 } from "../lib/coveredArea";
 import { isPitch3D } from "../lib/mapPitch";
 import { NYC_BOUNDS } from "../lib/nycBounds";
-import { buildNeighborhoodFog } from "../lib/neighborhoodFog";
+import { buildNeighborhoodFog } from "../lib/mapFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
 import {
   BUILDING_COLOR,
   CATEGORY_COLORS,
-  NEIGHBORHOOD_FOG_COLOR,
-  NEIGHBORHOOD_FOG_OPACITY,
+  MAP_FOG_COLOR,
+  MAP_FOG_OPACITY,
   NEIGHBORHOOD_OUTLINE_COLOR,
   PIN_OUTLINE_COLOR,
   SELECTED_PIN_OUTLINE_COLOR,
@@ -317,8 +317,8 @@ function MapView({
           type: "fill",
           source: NEIGHBORHOOD_FOG_SOURCE_ID,
           paint: {
-            "fill-color": NEIGHBORHOOD_FOG_COLOR,
-            "fill-opacity": NEIGHBORHOOD_FOG_OPACITY,
+            "fill-color": MAP_FOG_COLOR,
+            "fill-opacity": MAP_FOG_OPACITY,
             // Off: antialiasing draws an extra see-through line along every edge, which
             // would leave a faint fog line where two selected neighbors meet and a darker
             // rim around each hole. Every fog edge is a neighborhood border, and the

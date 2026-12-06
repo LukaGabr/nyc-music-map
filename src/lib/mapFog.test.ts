@@ -1,7 +1,7 @@
 import type { MultiPolygon, Polygon, Position } from "geojson";
 import { describe, expect, it } from "vitest";
 import type { NeighborhoodShapeCollection } from "../types/place";
-import { buildNeighborhoodFog, isRingCounterclockwise } from "./neighborhoodFog";
+import { buildFogAroundShapes, buildNeighborhoodFog, isRingCounterclockwise } from "./mapFog";
 
 // A closed counter-clockwise square with its lower-left corner at (x, y).
 function counterclockwiseSquare(x: number, y: number, size = 1): Position[] {
@@ -148,5 +148,38 @@ describe("buildNeighborhoodFog", () => {
     const shapesBefore = structuredClone(testShapes);
     buildNeighborhoodFog(["East Village", "Greenwich Village"], testShapes);
     expect(testShapes).toEqual(shapesBefore);
+  });
+});
+
+describe("buildFogAroundShapes", () => {
+  it("fogs the whole map when there are no shapes", () => {
+    // Act
+    const polygons = fogPolygons(buildFogAroundShapes([]));
+
+    // Assert: one polygon, the world, with no holes.
+    expect(polygons).toHaveLength(1);
+    expect(polygons[0]).toHaveLength(1);
+  });
+
+  // Like the city outline: separate islands, one with a hole (water by Pier 57).
+  it("makes a hole for every island and fogs each island's own hole again", () => {
+    // Arrange
+    const innerHoleClockwise = counterclockwiseSquare(0.4, 0.4, 0.2).reverse();
+    const cityLikeShape: MultiPolygon = {
+      type: "MultiPolygon",
+      coordinates: [
+        [counterclockwiseSquare(0, 0), innerHoleClockwise],
+        [counterclockwiseSquare(3, 3)],
+      ],
+    };
+
+    // Act
+    const [[worldRing, ...holes], ...islands] = fogPolygons(buildFogAroundShapes([cityLikeShape]));
+
+    // Assert
+    expect(isRingCounterclockwise(worldRing)).toBe(true);
+    expect(holes).toHaveLength(2);
+    for (const hole of holes) expect(isRingCounterclockwise(hole)).toBe(false);
+    expect(islands).toEqual([[[...innerHoleClockwise].reverse()]]);
   });
 });

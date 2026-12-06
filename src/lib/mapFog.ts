@@ -37,29 +37,23 @@ function polygonsOf(geometry: Polygon | MultiPolygon): Position[][][] {
   return geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
 }
 
-// Fog over the whole map, with a clear hole for each selected neighborhood.
-// Nothing selected: no fog at all (an empty collection).
+// Fog over the whole map, with a clear hole for each of the given shapes (selected
+// neighborhoods, or the whole city). No shapes: the whole map is fogged.
 // MapLibre tells holes from outer rings by winding: a ring wound the opposite way from
 // the first ring is a hole. So the world runs counter-clockwise (as GeoJSON asks), every
 // hole clockwise, whatever way the input rings run.
-// Two selected neighbors give two holes that share a border; they're kept as separate
-// holes (no merging needed, see MapView's fog layer).
-export function buildNeighborhoodFog(
-  selectedNeighborhoods: readonly Neighborhood[],
-  neighborhoodShapes: NeighborhoodShapeCollection,
+// Shapes that touch (two selected neighbors) give holes that share a border; they're
+// kept as separate holes (no merging needed, see MapView's fog layers).
+export function buildFogAroundShapes(
+  clearShapes: readonly (Polygon | MultiPolygon)[],
 ): FogFeatureCollection {
-  if (selectedNeighborhoods.length === 0) return { type: "FeatureCollection", features: [] };
+  const clearPolygons = clearShapes.flatMap((shape) => polygonsOf(shape));
 
-  const selectedNames: readonly string[] = selectedNeighborhoods;
-  const selectedPolygons = neighborhoodShapes.features
-    .filter((shape) => selectedNames.includes(shape.properties.name))
-    .flatMap((shape) => polygonsOf(shape.geometry));
-
-  // Each selected polygon's outer ring becomes a clear hole in the fog.
-  const fogHoles = selectedPolygons.map(([outerRing]) => withWinding(outerRing, false));
-  // A neighborhood's own holes (land that isn't part of it) are fogged again: each one
-  // becomes a small fog island inside the clear area.
-  const fogIslands = selectedPolygons.flatMap(([, ...innerRings]) =>
+  // Each polygon's outer ring becomes a clear hole in the fog.
+  const fogHoles = clearPolygons.map(([outerRing]) => withWinding(outerRing, false));
+  // A shape's own holes (land or water that isn't part of it) are fogged again: each
+  // one becomes a small fog island inside the clear area.
+  const fogIslands = clearPolygons.flatMap(([, ...innerRings]) =>
     innerRings.map((innerRing) => [withWinding(innerRing, true)]),
   );
 
@@ -69,4 +63,19 @@ export function buildNeighborhoodFog(
     geometry: { type: "MultiPolygon", coordinates: [[WORLD_RING, ...fogHoles], ...fogIslands] },
   };
   return { type: "FeatureCollection", features: [fogFeature] };
+}
+
+// Fog over everything except the selected neighborhoods.
+// Nothing selected: no fog at all (an empty collection).
+export function buildNeighborhoodFog(
+  selectedNeighborhoods: readonly Neighborhood[],
+  neighborhoodShapes: NeighborhoodShapeCollection,
+): FogFeatureCollection {
+  if (selectedNeighborhoods.length === 0) return { type: "FeatureCollection", features: [] };
+  const selectedNames: readonly string[] = selectedNeighborhoods;
+  return buildFogAroundShapes(
+    neighborhoodShapes.features
+      .filter((shape) => selectedNames.includes(shape.properties.name))
+      .map((shape) => shape.geometry),
+  );
 }
