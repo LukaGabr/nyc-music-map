@@ -1,5 +1,6 @@
-import type { FeatureCollection } from "geojson";
+import type { FeatureCollection, MultiPolygon, Polygon, Position } from "geojson";
 import { describe, expect, it } from "vitest";
+import { isPointInShape } from "../lib/isPointInShape";
 import { BOROUGHS } from "../types/place";
 // "?raw": Vite gives us the file's text, which we parse ourselves.
 import boroughBoundariesText from "./boroughBoundaries.geojson?raw";
@@ -16,6 +17,9 @@ const shapeNames: unknown[] = boroughBoundaries.features.map((feature) => featur
 
 // Widened to plain strings so a name from the file can be checked against the list.
 const officialBoroughNames: readonly string[] = BOROUGHS;
+
+// [longitude, latitude], like MapLibre and GeoJSON.
+const TIMES_SQUARE: Position = [-73.9855, 40.758];
 
 describe("borough boundaries data", () => {
   it("has exactly 5 shapes", () => {
@@ -53,5 +57,18 @@ describe("borough boundaries data", () => {
         feature.geometry.type,
       );
     }
+  });
+
+  it("puts Times Square inside the Manhattan shape", () => {
+    // Arrange
+    const manhattanShape = boroughBoundaries.features.find(
+      (feature) => feature.properties?.name === "Manhattan",
+    );
+    if (!manhattanShape) throw new Error("No Manhattan shape in boroughBoundaries.geojson");
+
+    // Assert
+    expect(isPointInShape(TIMES_SQUARE, manhattanShape.geometry as Polygon | MultiPolygon)).toBe(
+      true,
+    );
   });
 });
