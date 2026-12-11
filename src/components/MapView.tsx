@@ -18,7 +18,7 @@ import { neighborhoodBoundaries } from "../data/neighborhoodBoundaries";
 import { constrainCameraToCity } from "../lib/cityCameraConstraint";
 import { offsetToVisibleAreaCenter, type CoveredArea } from "../lib/coveredArea";
 import { isPitch3D } from "../lib/mapPitch";
-import { CLOSE_UP_ZOOM, FAR_OUT_ZOOM_THRESHOLD } from "../lib/mapZoom";
+import { CLOSE_UP_ZOOM, FAR_OUT_ZOOM_THRESHOLD, zoomInIfFarOut } from "../lib/mapZoom";
 import { NYC_BOUNDS } from "../lib/nycBounds";
 import { buildFogAroundShapes, buildNeighborhoodFog, chooseVisibleFog } from "../lib/mapFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
@@ -136,7 +136,7 @@ const HIT_AREA_RADIUS = 22;
 const FALLBACK_PIN_COLOR = "#888888";
 
 // How long the "glide the selected pin to the middle" animation takes.
-const EASE_TO_SELECTED_PLACE_DURATION = 500;
+const EASE_TO_SELECTED_PLACE_DURATION = 600;
 
 // A filter that matches no feature (no place has an empty id).
 const MATCH_NO_PLACE = "";
@@ -577,7 +577,9 @@ function MapView({
       map.resize();
     }
 
-    // Center the pin in the uncovered part of the map, keeping the current zoom.
+    // Center the pin in the uncovered part of the map. From far out, also zoom in close
+    // (zoomInIfFarOut); otherwise keep the current zoom. The zoom is read only here,
+    // once per selection, so zooming out by hand afterwards is never undone.
     // "offset" shifts the target away from the true center for this one move only;
     // half the covered width/height puts it in the middle of what's left.
     // (easeTo's "padding" option would do the same, but MapLibre keeps that padding
@@ -588,6 +590,7 @@ function MapView({
     map.easeTo({
       center: selectedPlaceLngLat,
       offset: offsetToVisibleAreaCenter(coveredArea),
+      zoom: zoomInIfFarOut(map.getZoom()),
       duration: EASE_TO_SELECTED_PLACE_DURATION,
     });
     lastGlidedToPlaceIdRef.current = selectedPlaceId;
