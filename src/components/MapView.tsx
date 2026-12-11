@@ -18,6 +18,7 @@ import { neighborhoodBoundaries } from "../data/neighborhoodBoundaries";
 import { constrainCameraToCity } from "../lib/cityCameraConstraint";
 import { offsetToVisibleAreaCenter, type CoveredArea } from "../lib/coveredArea";
 import { isPitch3D } from "../lib/mapPitch";
+import { CLOSE_UP_ZOOM, FAR_OUT_ZOOM_THRESHOLD } from "../lib/mapZoom";
 import { NYC_BOUNDS } from "../lib/nycBounds";
 import { buildFogAroundShapes, buildNeighborhoodFog, chooseVisibleFog } from "../lib/mapFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
@@ -65,12 +66,12 @@ const BUILDINGS_3D_LAYER_ID = "buildings-3d";
 // Below this zoom the style's own flat buildings show instead, so zoomed-out views
 // (thousands of buildings) stay fast. From here, buildings grow from flat (height 0)
 // to their full height, and fade in, so they ease in rather than pop in.
-const BUILDINGS_3D_MIN_ZOOM = 14;
+// The same as the "far out" threshold, so turning 3D on from far out (which zooms in
+// to CLOSE_UP_ZOOM) always shows buildings.
+const BUILDINGS_3D_MIN_ZOOM = FAR_OUT_ZOOM_THRESHOLD;
 const BUILDINGS_3D_FULL_HEIGHT_ZOOM = 16;
-const BUILDINGS_3D_FULL_OPACITY_ZOOM = 15;
-// Turning 3D on from further out than BUILDINGS_3D_MIN_ZOOM zooms in to this, so the
-// buildings are visible (and already fully faded in).
-const BUILDINGS_3D_TURN_ON_ZOOM = 15;
+// Fully faded in at the close-up zoom, so a 3D or place zoom-in shows them solid.
+const BUILDINGS_3D_FULL_OPACITY_ZOOM = CLOSE_UP_ZOOM;
 // See-through, so the dense city stays airy and the streets show through.
 const BUILDINGS_3D_OPACITY = 0.6;
 // How strongly MapLibre's light shades the walls (0 = no shading, 1 = strongest).
@@ -243,8 +244,6 @@ function MapView({
     mapInstance.addControl(
       new NavigationWith3DToggleControl({
         buildingsLayerId: BUILDINGS_3D_LAYER_ID,
-        buildingsMinZoom: BUILDINGS_3D_MIN_ZOOM,
-        turnOn3DZoomWhenTooFarOut: BUILDINGS_3D_TURN_ON_ZOOM,
         getCameraFocusForTurningOn3D: () => cameraFocusForTurningOn3DRef.current,
       }),
       "top-left",

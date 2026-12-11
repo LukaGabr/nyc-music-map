@@ -6,14 +6,3 @@ export const PITCH_3D_THRESHOLD_DEGREES = 5;
 export function isPitch3D(pitchInDegrees: number): boolean {
   return pitchInDegrees > PITCH_3D_THRESHOLD_DEGREES;
 }
-
-// The zoom to use when the 3D button turns 3D on: below the zoom where 3D buildings
-// start, jump in to the target zoom so buildings actually appear; otherwise keep
-// the current zoom.
-export function zoomForTurning3DOn(
-  currentZoom: number,
-  buildingsMinZoom: number,
-  targetZoomWhenTooFarOut: number,
-): number {
-  return currentZoom < buildingsMinZoom ? targetZoomWhenTooFarOut : currentZoom;
-}

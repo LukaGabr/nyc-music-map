@@ -5,7 +5,8 @@ import {
   type MapLibreMap,
   type Subscription,
 } from "maplibre-gl";
-import { isPitch3D, zoomForTurning3DOn } from "../lib/mapPitch";
+import { isPitch3D } from "../lib/mapPitch";
+import { zoomInIfFarOut } from "../lib/mapZoom";
 
 // How far the 3D button tilts the map, in degrees (MapLibre's maximum is 60).
 const TILTED_3D_PITCH_DEGREES = 60;
@@ -23,10 +24,6 @@ export interface CameraFocus {
 interface NavigationWith3DToggleControlOptions {
   // The 3D buildings layer this control shows and hides.
   buildingsLayerId: string;
-  // The zoom the buildings layer starts at (its minzoom).
-  buildingsMinZoom: number;
-  // Turning 3D on below buildingsMinZoom zooms in to this, so buildings appear.
-  turnOn3DZoomWhenTooFarOut: number;
   // Asked at the moment 3D is turned on. null means "nothing in particular": keep
   // the point at the middle of the map where it is.
   getCameraFocusForTurningOn3D: () => CameraFocus | null;
@@ -40,8 +37,6 @@ interface NavigationWith3DToggleControlOptions {
 export class NavigationWith3DToggleControl implements IControl {
   private readonly navigationControl = new NavigationControl();
   private readonly buildingsLayerId: string;
-  private readonly buildingsMinZoom: number;
-  private readonly turnOn3DZoomWhenTooFarOut: number;
   private readonly getCameraFocusForTurningOn3D: () => CameraFocus | null;
   private map: MapLibreMap | null = null;
   private toggleButton: HTMLButtonElement | null = null;
@@ -49,13 +44,9 @@ export class NavigationWith3DToggleControl implements IControl {
 
   constructor({
     buildingsLayerId,
-    buildingsMinZoom,
-    turnOn3DZoomWhenTooFarOut,
     getCameraFocusForTurningOn3D,
   }: NavigationWith3DToggleControlOptions) {
     this.buildingsLayerId = buildingsLayerId;
-    this.buildingsMinZoom = buildingsMinZoom;
-    this.turnOn3DZoomWhenTooFarOut = turnOn3DZoomWhenTooFarOut;
     this.getCameraFocusForTurningOn3D = getCameraFocusForTurningOn3D;
   }
 
@@ -105,7 +96,8 @@ export class NavigationWith3DToggleControl implements IControl {
       // Buildings are hidden by handlePitchEnd once the map is flat again.
       map.easeTo({ pitch: 0, duration: PITCH_ANIMATION_DURATION });
     } else {
-      // Tilt, and zoom in too if we're too far out for buildings. An explicit center
+      // Tilt, and zoom in too if we're far out (see zoomInIfFarOut), so buildings
+      // show. An explicit center
       // (the selected pin, or else the current middle of the map), so the zoom lands
       // on what the user is looking at rather than on the middle of the whole canvas,
       // which can be hidden under the place card.
@@ -117,11 +109,7 @@ export class NavigationWith3DToggleControl implements IControl {
         center: cameraFocus.center,
         offset: cameraFocus.offset,
         pitch: TILTED_3D_PITCH_DEGREES,
-        zoom: zoomForTurning3DOn(
-          map.getZoom(),
-          this.buildingsMinZoom,
-          this.turnOn3DZoomWhenTooFarOut,
-        ),
+        zoom: zoomInIfFarOut(map.getZoom()),
         duration: PITCH_ANIMATION_DURATION,
       });
       // Same frame as the start of the tilt, so buildings are there from the start.
