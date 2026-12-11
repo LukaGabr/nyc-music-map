@@ -16,11 +16,7 @@ import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { fetchCityOutlineShape } from "../data/cityOutline";
 import { neighborhoodBoundaries } from "../data/neighborhoodBoundaries";
 import { constrainCameraToCity } from "../lib/cityCameraConstraint";
-import {
-  isPointComfortablyVisible,
-  offsetToVisibleAreaCenter,
-  type CoveredArea,
-} from "../lib/coveredArea";
+import { offsetToVisibleAreaCenter, type CoveredArea } from "../lib/coveredArea";
 import { isPitch3D } from "../lib/mapPitch";
 import { NYC_BOUNDS } from "../lib/nycBounds";
 import { buildFogAroundShapes, buildNeighborhoodFog, chooseVisibleFog } from "../lib/mapFog";
@@ -138,12 +134,8 @@ const HIT_AREA_RADIUS = 22;
 // Used only if a feature somehow has a category with no color.
 const FALLBACK_PIN_COLOR = "#888888";
 
-// How long the "move the selected pin into view" animation takes.
+// How long the "glide the selected pin to the middle" animation takes.
 const EASE_TO_SELECTED_PLACE_DURATION = 500;
-
-// A selected pin closer than this to the edge of the uncovered map area counts as
-// "not comfortably visible", so the map moves it in. Leaves room for the pin itself.
-const SELECTED_PIN_COMFORT_MARGIN = 48;
 
 // A filter that matches no feature (no place has an empty id).
 const MATCH_NO_PLACE = "";
@@ -205,6 +197,10 @@ function MapView({
   // effect below, so the 3D button (created once, outside React) can read the latest
   // value at the moment it's pressed.
   const cameraFocusForTurningOn3DRef = useRef<CameraFocus | null>(null);
+
+  // The place the map last glided to, so Effect 4 glides once per selection and not
+  // again when filters, search or the card's size change while that place stays selected.
+  const lastGlidedToPlaceIdRef = useRef<string | null>(null);
 
   // Effect 1: create the map once, add the source and layers when it loads,
   // and destroy everything when the component unmounts.
@@ -548,12 +544,21 @@ function MapView({
       : null;
   }, [places, selectedPlaceId, coveredArea]);
 
-  // Effect 4: move the map so the selected pin isn't hidden behind the card.
-  // Runs when the selection changes and whenever the card's covered area is (re)measured.
+  // Effect 4: glide the map so a newly selected pin lands in the middle of the part of
+  // the map the card doesn't cover. Once per selection: this effect also re-runs when
+  // places (filters, search) or the card's measured size change, and those re-runs
+  // mustn't pull the map back if the user has moved it since.
   useEffect(() => {
-    // Nothing selected (including "selection just cleared"): leave the map where it is.
+    // Nothing selected (including "selection just cleared"): leave the map where it is,
+    // and forget the last glide, so selecting the same place again glides again.
+    if (!selectedPlaceId) {
+      lastGlidedToPlaceIdRef.current = null;
+      return;
+    }
     // No measurement yet: wait; this effect runs again once the card reports its size.
-    if (!map || !selectedPlaceId || !coveredArea) return;
+    if (!map || !coveredArea) return;
+    // Already glided to this place: nothing new was selected.
+    if (lastGlidedToPlaceIdRef.current === selectedPlaceId) return;
 
     const selectedPlace = places.find((place) => place.id === selectedPlaceId);
     if (!selectedPlace) return;
@@ -573,17 +578,6 @@ function MapView({
       map.resize();
     }
 
-    // map.project turns a [longitude, latitude] into a pixel position on the map's canvas.
-    // If that pixel is already well inside the uncovered part of the map, don't move.
-    const pinScreenPoint = map.project(selectedPlaceLngLat);
-    const pinIsComfortablyVisible = isPointComfortablyVisible(
-      pinScreenPoint,
-      { width: mapContainer.clientWidth, height: mapContainer.clientHeight },
-      coveredArea,
-      SELECTED_PIN_COMFORT_MARGIN,
-    );
-    if (pinIsComfortablyVisible) return;
-
     // Center the pin in the uncovered part of the map, keeping the current zoom.
     // "offset" shifts the target away from the true center for this one move only;
     // half the covered width/height puts it in the middle of what's left.
@@ -597,6 +591,7 @@ function MapView({
       offset: offsetToVisibleAreaCenter(coveredArea),
       duration: EASE_TO_SELECTED_PLACE_DURATION,
     });
+    lastGlidedToPlaceIdRef.current = selectedPlaceId;
   }, [map, places, selectedPlaceId, coveredArea]);
 
   // Effect 5: clicks and hover. Depends only on the map, so listeners are added once.

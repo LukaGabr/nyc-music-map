@@ -38,22 +38,3 @@ export function offsetToVisibleAreaCenter(coveredArea: CoveredArea | null): [num
   if (!coveredArea) return [0, 0];
   return [0 - coveredArea.right / 2, 0 - coveredArea.bottom / 2];
 }
-
-// True when a point on the map (e.g. a pin, in pixels from the map's top-left corner)
-// is inside the uncovered part of the map, with at least `comfortMargin` pixels of room
-// from every edge of that part.
-export function isPointComfortablyVisible(
-  point: { x: number; y: number },
-  mapSize: { width: number; height: number },
-  coveredArea: CoveredArea,
-  comfortMargin: number,
-): boolean {
-  const uncoveredRight = mapSize.width - coveredArea.right;
-  const uncoveredBottom = mapSize.height - coveredArea.bottom;
-  return (
-    point.x >= comfortMargin &&
-    point.x <= uncoveredRight - comfortMargin &&
-    point.y >= comfortMargin &&
-    point.y <= uncoveredBottom - comfortMargin
-  );
-}
