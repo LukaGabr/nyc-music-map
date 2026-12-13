@@ -1,8 +1,9 @@
 /* Restyles MapLibre's zoom and compass buttons (NavigationControl) to match the site:
    a slim vertical pill with thin line icons. Behavior is unchanged; only the look.
    Every rule targets .maplibregl-ctrl-group, which only this control has, so the
-   attribution control is untouched. Selectors match MapLibre's own specificity, and
-   this file loads after maplibre-gl.css, so these rules win without !important. */
+   attribution control is untouched (except the last rule, which only moves its
+   corner above the phone's bottom sheet). Selectors match MapLibre's own specificity,
+   and this file loads after maplibre-gl.css, so these rules win without !important. */
 
 /* The pill: same surface, border and soft shadow as the map legend. */
 /* No padding: the end buttons reach the pill's rounded ends themselves (see below). */
@@ -138,4 +139,10 @@
   .maplibregl-ctrl-top-left .maplibregl-ctrl-group {
     margin: 8px 0 0 8px;
   }
+}
+
+/* MapLibre's bottom-right corner (the attribution): moved up above the phone's bottom
+   sheet, by the height MapView measures (--map-covered-bottom; 0px with no sheet). */
+.maplibregl-ctrl-bottom-right {
+  bottom: var(--map-covered-bottom, 0px);
 }

@@ -543,6 +543,15 @@ function MapView({
       : null;
   }, [places, selectedPlaceId, coveredArea]);
 
+  // Effect: on phones the card is a full-width bottom sheet, which would hide the map
+  // data credits (bottom-right; the OSM license requires them to stay visible). Tell
+  // the CSS how much the sheet covers, so the bottom-right corner moves up above it.
+  // On desktop the card covers the right side, not the bottom, so this stays 0px.
+  useEffect(() => {
+    if (!map) return;
+    map.getContainer().style.setProperty("--map-covered-bottom", `${coveredArea?.bottom ?? 0}px`);
+  }, [map, coveredArea]);
+
   // Effect 4: glide the map so a newly selected pin lands in the middle of the part of
   // the map the card doesn't cover. Once per selection: this effect also re-runs when
   // places (filters, search) or the card's measured size change, and those re-runs
