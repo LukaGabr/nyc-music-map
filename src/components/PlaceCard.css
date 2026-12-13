@@ -9,8 +9,10 @@
   z-index: 10;
   /* Never wider than the map area minus its margins. */
   width: min(360px, calc(100% - 32px));
-  /* Never taller than the map area; scroll inside the card if the content is long. */
-  max-height: calc(100% - 32px);
+  /* Never taller than the map area; scroll inside the card if the content is long.
+     Ends above MapLibre's attribution: 16px top gap, then the attribution's height
+     plus the same 16px gap at the bottom. */
+  max-height: calc(100% - 16px - var(--map-attribution-height) - 16px);
   overflow-y: auto;
   padding: 20px 20px 22px;
   background-color: var(--color-surface);

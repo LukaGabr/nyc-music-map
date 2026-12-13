@@ -12,6 +12,12 @@
   --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Space MapLibre's attribution (the map data credits, which the OSM license requires
+     to stay visible) takes at the bottom of the map. Its taller form is the round "i"
+     button on narrow maps: 24px plus its 10px margin. The full text strip on wider maps
+     is 20px with no margin, so this covers both. */
+  --map-attribution-height: 34px;
 }
 
 /* Minimal reset */
