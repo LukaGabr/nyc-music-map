@@ -63,3 +63,13 @@ export function formatSourceName(source: Source): string {
     return source.label;
   }
 }
+
+// A place's story as separate paragraphs, split at line breaks (stories are written as
+// paragraphs joined by blank lines). Blank lines and stray spaces are dropped, so an
+// empty story gives [] and the caller can render nothing at all.
+export function splitStoryIntoParagraphs(story: string): string[] {
+  return story
+    .split("\n")
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph !== "");
+}

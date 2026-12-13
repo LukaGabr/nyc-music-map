@@ -88,6 +88,18 @@
   color: var(--color-ink-muted);
 }
 
+/* The full story: the same muted ink and line spacing as the teaser above it, a size
+   smaller, so the teaser still reads as the summary and the story as the detail. */
+.place-card__story {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--color-ink-muted);
+}
+.place-card__story p + p {
+  margin-top: 10px;
+}
+
 .place-card__sources {
   margin-top: 12px;
   font-size: 12px;

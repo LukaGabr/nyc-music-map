@@ -5,6 +5,7 @@ import {
   formatDecadeSpan,
   formatSourceName,
   formatStreetAddress,
+  splitStoryIntoParagraphs,
 } from "../lib/placeFormatting";
 import { CATEGORY_LABELS, type Place } from "../types/place";
 import "./PlaceCard.css";
@@ -101,6 +102,9 @@ function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
     formatDecadeSpan(place),
   ].filter((metaPart) => metaPart !== null);
 
+  // Empty when the place has no story, so nothing (not even a gap) is rendered.
+  const storyParagraphs = splitStoryIntoParagraphs(place.story);
+
   return (
     <aside ref={cardRef} className="place-card" aria-labelledby={headingId} tabIndex={-1}>
       <div className="place-card__top-row">
@@ -124,6 +128,16 @@ function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
       {metaParts.length > 0 && <p className="place-card__meta">{metaParts.join(" · ")}</p>}
 
       <p className="place-card__teaser">{place.shortDescription}</p>
+
+      {storyParagraphs.length > 0 && (
+        <div className="place-card__story">
+          {/* The paragraphs never change order within one card (each place gets a fresh
+              card), so their position is a stable key. */}
+          {storyParagraphs.map((paragraph, paragraphIndex) => (
+            <p key={paragraphIndex}>{paragraph}</p>
+          ))}
+        </div>
+      )}
 
       {place.sources.length > 0 && (
         <p className="place-card__sources">

@@ -7,6 +7,7 @@ import {
   formatPlaceCount,
   formatSourceName,
   formatStreetAddress,
+  splitStoryIntoParagraphs,
 } from "./placeFormatting";
 
 describe("formatListNumber", () => {
@@ -209,5 +210,32 @@ describe("formatSourceName", () => {
   it("falls back to the label when the URL has no domain", () => {
     const source = { label: "Email the archive", url: "mailto:archive@example.com" };
     expect(formatSourceName(source)).toBe("Email the archive");
+  });
+});
+
+describe("splitStoryIntoParagraphs", () => {
+  it("splits paragraphs joined by blank lines", () => {
+    expect(splitStoryIntoParagraphs("First.\n\nSecond.\n\nThird.")).toEqual([
+      "First.",
+      "Second.",
+      "Third.",
+    ]);
+  });
+
+  it("treats a single line break as a new paragraph too", () => {
+    expect(splitStoryIntoParagraphs("First.\nSecond.")).toEqual(["First.", "Second."]);
+  });
+
+  it("keeps a story with no line breaks as one paragraph", () => {
+    expect(splitStoryIntoParagraphs("Just one paragraph.")).toEqual(["Just one paragraph."]);
+  });
+
+  it("drops blank lines and stray spaces", () => {
+    expect(splitStoryIntoParagraphs("  First.  \n \n\n  Second.\n")).toEqual(["First.", "Second."]);
+  });
+
+  it("gives no paragraphs for an empty or blank story", () => {
+    expect(splitStoryIntoParagraphs("")).toEqual([]);
+    expect(splitStoryIntoParagraphs("  \n\n  ")).toEqual([]);
   });
 });
