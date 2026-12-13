@@ -6,24 +6,26 @@ export const places: Place[] = [
     id: "cbgb",
     name: "CBGB (former site)",
     address: "315 Bowery, New York, NY 10003",
-    latitude: 40.7253, // approximate, please verify
-    longitude: -73.9921, // approximate, please verify
+    latitude: 40.725199,
+    longitude: -73.992002,
     category: "venue",
-    artists: ["Ramones", "Television", "Patti Smith", "Blondie", "Talking Heads"],
+    artists: ["Patti Smith", "Television", "Ramones", "Talking Heads", "Blondie"],
     works: [],
     genres: ["punk", "new wave", "rock"],
     decades: ["1970s", "1980s", "1990s", "2000s"],
-    // 315 Bowery is on the street's east side (East Village); the far curb is Greenwich Village.
-    neighborhoods: ["East Village", "Greenwich Village"],
+    neighborhoods: ["East Village"],
     borough: "Manhattan",
-    shortDescription:
-      "The Bowery club where New York punk and new wave took shape in the mid-1970s.",
+    shortDescription: "The Bowery club where New York punk found its home, from 1973 to 2006.",
     story: [
-      "Hilly Kristal opened CBGB at 315 Bowery in December 1973. The full name, CBGB & OMFUG, stood for 'Country, Bluegrass, Blues and Other Music for Uplifting Gormandizers', because Kristal first planned to book country and bluegrass.",
-      "In 1974 Television persuaded Kristal to let them play, and the Ramones followed later that year. The Patti Smith Group debuted there in 1975, and Talking Heads, Blondie and many others used the club as a launching pad.",
-      "CBGB closed on October 15, 2006, after a final set by Patti Smith. In 2008 the space reopened as a John Varvatos clothing store.",
+      'In December 1973, Hilly Kristal opened a small bar at 315 Bowery, on the corner of Bleecker Street. He called it CBGB & OMFUG, short for "Country, Bluegrass, Blues and Other Music for Uplifting Gormandizers", because he planned to book country and bluegrass acts.',
+      'Instead, the club became the home of a new sound. Television, the Ramones, the Patti Smith Group, Talking Heads and Blondie all played there early on, and by 1975 the word "punk" was being used for the scene that grew up around CBGB.',
+      'After a long dispute over the lease with the Bowery Residents Committee, which owned the building, the club had to leave. Patti Smith headlined the final concert on October 15, 2006, ending with the song "Elegie", and the club closed at the end of that month. A John Varvatos clothing store occupies the space today.',
     ].join("\n\n"),
     sources: [
+      {
+        label: "Billboard: CBGB hosting final concert (2006)",
+        url: "https://www.billboard.com/music/music-news/new-york-club-cbgb-hosting-final-concert-1349098/",
+      },
       {
         label: "Time Out New York: CBGB's legacy 50 years later (2023)",
         url: "https://www.timeout.com/newyork/news/nycs-legendary-cbgb-still-leaves-a-powerful-legacy-50-years-later-122023",
@@ -32,37 +34,40 @@ export const places: Place[] = [
         label: "Encyclopaedia Britannica: CBGB",
         url: "https://www.britannica.com/topic/CBGB-1688333",
       },
+      {
+        label: "EV Grieve: 315 Bowery remains John Varvatos (2021)",
+        url: "https://evgrieve.com/2021/11/surfs-up-for-patagonia-on-bowery.html",
+      },
     ],
     status: "closed",
-    publicAccess: false,
-    verified: false,
+    publicAccess: true,
+    verified: true,
   },
   {
     id: "electric-lady-studios",
     name: "Electric Lady Studios",
     address: "52 West 8th Street, New York, NY 10011",
-    latitude: 40.7339, // approximate, please verify
-    longitude: -73.9988, // approximate, please verify
+    latitude: 40.73324,
+    longitude: -73.99887,
     category: "studio",
-    artists: ["Jimi Hendrix", "Led Zeppelin", "Stevie Wonder", "The Clash", "Daft Punk"],
-    works: [
-      "Houses of the Holy (Led Zeppelin)",
-      "Fulfillingness' First Finale (Stevie Wonder)",
-      "Combat Rock (The Clash)",
-      "Get Lucky (Daft Punk)",
-    ],
-    genres: ["rock", "soul", "punk", "electronic"],
+    artists: ["Jimi Hendrix", "Led Zeppelin", "Stevie Wonder", "The Rolling Stones", "Patti Smith"],
+    works: ["Houses of the Holy (Led Zeppelin)"],
+    genres: ["rock", "soul", "punk"],
     decades: ["1970s", "1980s", "1990s", "2000s", "2010s", "2020s"],
     neighborhoods: ["Greenwich Village"],
     borough: "Manhattan",
     shortDescription:
-      "The recording studio Jimi Hendrix built in Greenwich Village, still in use today.",
+      "The recording studio Jimi Hendrix built in Greenwich Village, still making records today.",
     story: [
-      "In 1969 Jimi Hendrix and his manager bought the Generation Club, a music club in the basement of 52 West 8th Street, and turned it into a recording studio. It opened on August 26, 1970, and was described at the time as the only studio owned by a recording artist.",
-      "Hendrix used it for less than a month. He died on September 18, 1970.",
-      "The studio kept going and has hosted decades of major recordings, from Led Zeppelin's Houses of the Holy and Stevie Wonder's Fulfillingness' First Finale to The Clash's Combat Rock and Daft Punk's 'Get Lucky'.",
+      "In 1968, Jimi Hendrix and his manager bought The Generation, a closed nightclub at 52 West 8th Street where Hendrix had often jammed. He first wanted to reopen it as a club, but his engineer Eddie Kramer and adviser Jim Marron convinced him to build a professional recording studio instead. It was the only studio owned by a recording artist at the time.",
+      "Electric Lady opened with a party on August 26, 1970. Hendrix died on September 18, less than a month later.",
+      "The studio kept going without him. Led Zeppelin, Stevie Wonder, the Rolling Stones and Patti Smith recorded there in the 1970s, and it is still a working studio today.",
     ].join("\n\n"),
     sources: [
+      {
+        label: "Electric Lady Studios: History",
+        url: "https://electricladystudios.com/history/",
+      },
       {
         label: "NPR: 50 years later, Electric Lady Studios is still an artistic haven (2020)",
         url: "https://www.npr.org/2020/08/26/906016218/50-years-later-jimi-hendrixs-electric-lady-studios-is-still-an-artistic-haven",
@@ -71,17 +76,21 @@ export const places: Place[] = [
         label: "6sqft / Village Preservation: history of Electric Lady Studios (2017)",
         url: "https://www.6sqft.com/the-long-cultural-and-musical-history-of-jimi-hendrixs-electric-lady-studios-in-greenwich-village/",
       },
+      {
+        label: "NYC Tourism: Electric Lady Studios",
+        url: "https://www.nyctourism.com/attractions-tours/electric-lady-studios/",
+      },
     ],
     status: "open",
     publicAccess: false,
-    verified: false,
+    verified: true,
   },
   {
     id: "physical-graffiti-building",
     name: "Physical Graffiti building",
     address: "96–98 St. Marks Place, New York, NY 10009",
-    latitude: 40.7272, // approximate, please verify
-    longitude: -73.9858, // approximate, please verify
+    latitude: 40.727323,
+    longitude: -73.984815,
     category: "album_location",
     artists: ["Led Zeppelin", "The Rolling Stones"],
     works: [
@@ -93,32 +102,40 @@ export const places: Place[] = [
     neighborhoods: ["East Village"],
     borough: "Manhattan",
     shortDescription:
-      "The pair of tenement buildings pictured on the cover of Led Zeppelin's 1975 album Physical Graffiti.",
+      "The pair of East Village tenements on the cover of Led Zeppelin's 1975 album Physical Graffiti.",
     story: [
-      "Designer Peter Corriston chose the two side-by-side apartment buildings at 96 and 98 St. Marks Place for the cover of Led Zeppelin's 1975 double album Physical Graffiti. The cover used die-cut windows, which were hard to manufacture and delayed the album's release.",
-      "The buildings are five stories tall, but one floor was cropped out so the image would fit the square album shape.",
-      "In 1981 the same stoop appeared in the Rolling Stones' video for 'Waiting on a Friend', with Mick Jagger waiting for Keith Richards. The buildings are still standing and are mostly private apartments.",
+      "The two five-story tenements at 96 and 98 St. Marks Place, between First Avenue and Avenue A, became famous as the cover of Led Zeppelin's double album Physical Graffiti, released on February 24, 1975.",
+      "Designer Peter Corriston removed the fourth floor so the buildings would fit the square cover, and cut out the windows so the inner sleeves showed through: the album title in one version, a crowd of characters in another. The design was so hard to manufacture that it delayed the album's release. The music itself was mixed at Electric Lady Studios, about a mile away in Greenwich Village.",
+      'In 1981 the same stoop appeared in the Rolling Stones\' video for "Waiting on a Friend", with Mick Jagger waiting there for Keith Richards. The buildings are private apartments, so enjoy them from the sidewalk.',
     ].join("\n\n"),
     sources: [
       {
-        label: "Atlas Obscura: Physical Graffiti Building",
-        url: "https://atlasobscura.com/places/physical-graffiti-building",
+        label: "Led Zeppelin: official discography, Physical Graffiti",
+        url: "https://discography.ledzeppelin.com/pg",
+      },
+      {
+        label: "Village Preservation: Physical Graffiti, East meets West (2014)",
+        url: "https://villagepreservation.org/2014/02/23/led-zeppelins-physical-graffiti-east-meets-west-village-that-is/",
       },
       {
         label: "American Songwriter: the story behind the Physical Graffiti cover (2022)",
-        url: "https://americansongwriter.com/the-little-known-story-behind-led-zeppelins-physical-graffiti-album-cover",
+        url: "https://americansongwriter.com/the-little-known-story-behind-led-zeppelins-physical-graffiti-album-cover/",
+      },
+      {
+        label: "Atlas Obscura: Physical Graffiti Building",
+        url: "https://www.atlasobscura.com/places/physical-graffiti-building",
       },
     ],
     status: "open",
     publicAccess: false,
-    verified: false,
+    verified: true,
   },
   {
     id: "cafe-wha",
     name: "Café Wha?",
     address: "115 MacDougal Street, New York, NY 10012",
-    latitude: 40.7301, // approximate, please verify
-    longitude: -74.0003, // approximate, please verify
+    latitude: 40.730092,
+    longitude: -74.000557,
     category: "venue",
     artists: ["Bob Dylan", "Jimi Hendrix", "Bruce Springsteen"],
     works: [],
@@ -127,11 +144,11 @@ export const places: Place[] = [
     neighborhoods: ["Greenwich Village"],
     borough: "Manhattan",
     shortDescription:
-      "A basement club on MacDougal Street where young Bob Dylan and Jimi Hendrix played in the 1960s.",
+      "A basement club on MacDougal Street where Bob Dylan and Jimi Hendrix played early in their careers.",
     story: [
-      "Manny Roth opened Café Wha? around 1959 in a basement space on MacDougal Street, one of the busiest blocks of the Greenwich Village coffeehouse scene.",
-      "Bob Dylan went there on the day he first arrived in New York from Minnesota, according to the National Park Service.",
-      "A few years later a guitarist calling himself Jimmy James played in the house band. Chas Chandler of the Animals first saw him there, and the guitarist became known as Jimi Hendrix. The club still operates today with live music.",
+      'In 1959, Manny Roth turned a basement on MacDougal Street, once part of an old horse stable, into a coffee house he called Café Wha?. The name was a shortened "what", meant to sound surprised.',
+      'Bob Dylan came here on his first day in New York in 1961, after hitchhiking from Minnesota. It was "hootenanny" night, when anyone could get up and sing, so he played a few Woody Guthrie songs. His first regular job at the club was backing other singers on harmonica.',
+      "In the mid-1960s, Jimi Hendrix led the house band here under the name Jimmy James, with a group called the Blue Flames. In 1966, Chas Chandler of the Animals saw him play at the club. A teenage Bruce Springsteen also played here with his band, the Castiles. Café Wha? later closed and reopened under a new owner, and it still hosts live music today.",
     ].join("\n\n"),
     sources: [
       {
@@ -139,33 +156,42 @@ export const places: Place[] = [
         url: "https://www.nps.gov/ston/learn/historyculture/macdougalstreet.htm",
       },
       {
-        label: "InsideHook: the history of Cafe Wha? (2017)",
-        url: "https://www.insidehook.com/culture/history-new-york-city-haunt-cafe-wha-dylan-hendrix-performed",
+        label: "Café Wha?: About (history text from The New York Times)",
+        url: "https://www.cafewha.com/about",
+      },
+      {
+        label: "Rolling Stone: Fifty years ago today, Bob Dylan arrived in New York",
+        url: "https://www.rollingstone.com/music/music-news/fifty-years-ago-today-bob-dylan-arrived-in-new-york-251722/",
+      },
+      {
+        label: "Ultimate Classic Rock: Chas Chandler and Jimi Hendrix",
+        url: "https://ultimateclassicrock.com/chas-chandler-jimi-hendrix/",
       },
     ],
     status: "open",
     publicAccess: true,
-    verified: false,
+    verified: true,
   },
   {
     id: "washington-square-park-folk",
     name: "Washington Square Park (folk scene)",
-    address: "Washington Square Park, New York, NY 10012",
-    latitude: 40.7308, // approximate (central fountain), please verify
-    longitude: -73.9973, // approximate (central fountain), please verify
+    address:
+      "Washington Square Park (5th Ave / Waverly Pl / W 4th St / MacDougal St), New York, NY 10012",
+    latitude: 40.730822,
+    longitude: -73.997456,
     category: "historic_spot",
-    artists: ["Dave Van Ronk", "Happy Traum", "Roger Sprung"],
+    artists: ["Dave Van Ronk", "Happy Traum"],
     works: [],
     genres: ["folk"],
-    decades: ["1940s", "1950s", "1960s"],
+    decades: ["1950s", "1960s"],
     neighborhoods: ["Greenwich Village"],
     borough: "Manhattan",
     shortDescription:
-      "The park where folk musicians gathered on Sundays and protested a 1961 ban on singing.",
+      "The park where folk singers gathered every Sunday, and fought for their right to sing in 1961.",
     story: [
-      "From the 1940s through the 1960s, folk musicians gathered around the fountain in Washington Square Park on Sunday afternoons to play and trade songs. Players such as Dave Van Ronk, Happy Traum and Roger Sprung were part of the scene.",
-      "In spring 1961 the Parks Department, under Commissioner Newbold Morris, refused the musicians' permit. On Sunday, April 9, 1961, folk singers and supporters organized by Izzy Young of the Folklore Center gathered anyway, and police broke up the crowd. A tabloid headline called it '3,000 Beatniks Riot in Village'.",
-      "After public pressure, the city backed down and the Sunday music returned. Music is still a regular part of the park today.",
+      "In the 1950s and 1960s, folk musicians gathered in Washington Square Park every Sunday afternoon. Groups played guitars, banjos and mandolins by the Arch or around the rim of the fountain, and folk singers like Dave Van Ronk and Happy Traum were part of the scene.",
+      'In the spring of 1961, Parks Commissioner Newbold Morris refused to give the musicians their permit. On Sunday, April 9, 1961, they came anyway. Izzy Young of the Folklore Center helped organize the protest, the police made arrests, and filmmaker Dan Drasin captured the day in a short film called "Sunday". The day became known as the "Beatnik Riot".',
+      "The protest worked. The city backed down, the musicians got their permit, and the Sunday music came back to the park.",
     ].join("\n\n"),
     sources: [
       {
@@ -173,16 +199,20 @@ export const places: Place[] = [
         url: "https://www.npr.org/2011/04/09/135240040/how-the-beatnik-riot-helped-kick-off-the-60s",
       },
       {
-        label: "Museum of the City of New York blog: Banjos, mandolins, cats and dogs (2015)",
+        label: "Museum of the City of New York: Banjos, Mandolins, Cats, and Dogs (2015)",
         url: "https://blog.mcny.org/2015/05/19/banjos-mandolins-cats-and-dogs/",
       },
       {
-        label: "Washington Square Park Blog: the 1961 folk riot, 60 years ago (2021)",
-        url: "https://www.washingtonsquareparkblog.com/2021/04/28/washington-square-park-1961-folk-riot-60-years-ago/",
+        label: "Village Preservation: Where the Beats Sang (2025)",
+        url: "https://villagepreservation.org/2025/04/11/where-the-beats-sang-washington-squares-forgotten-protest/",
+      },
+      {
+        label: "NYC Parks: Washington Square Park Folk Festival (2011)",
+        url: "https://www.nycgovparks.org/news/daily-plant?id=22504",
       },
     ],
     status: "open",
     publicAccess: true,
-    verified: false,
+    verified: true,
   },
 ];
