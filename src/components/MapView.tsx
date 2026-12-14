@@ -17,6 +17,7 @@ import { fetchCityOutlineShape } from "../data/cityOutline";
 import { neighborhoodBoundaries } from "../data/neighborhoodBoundaries";
 import { constrainCameraToCity } from "../lib/cityCameraConstraint";
 import { offsetToVisibleAreaCenter, type CoveredArea } from "../lib/coveredArea";
+import { withSourceAttribution } from "../lib/mapAttribution";
 import { isPitch3D } from "../lib/mapPitch";
 import { CLOSE_UP_ZOOM, FAR_OUT_ZOOM_THRESHOLD, zoomInIfFarOut } from "../lib/mapZoom";
 import { NYC_BOUNDS } from "../lib/nycBounds";
@@ -43,6 +44,16 @@ setWorkerUrl(maplibreWorkerUrl);
 
 // Free vector map style from OpenFreeMap (no API key needed).
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+
+// The map credits shown by the attribution control (the ⓘ). They replace the ones the
+// OpenFreeMap tiles bring along ("OpenFreeMap © OpenMapTiles Data from OpenStreetMap"),
+// with the same three links. OpenStreetMap's license (ODbL) and OpenMapTiles' (CC-BY)
+// require these credits to stay visible and linked.
+const MAP_DATA_ATTRIBUTION_HTML = [
+  '<a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">© OpenFreeMap</a>',
+  '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>',
+  '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>',
+].join(" ");
 
 // Greenwich Village, roughly Washington Square Park.
 // MapLibre always takes coordinates as [longitude, latitude].
@@ -215,7 +226,12 @@ function MapView({
       center: GREENWICH_VILLAGE_CENTER,
       zoom: INITIAL_ZOOM,
       minZoom: MAP_MIN_ZOOM,
-      // The attribution control is on by default; it shows the map data credits.
+      // The map data credits (bottom-right). The same compact ⓘ setting as MapLibre's
+      // default, without its default "MapLibre" link.
+      attributionControl: { compact: true },
+      // Show our short credits instead of the ones the base map's tiles bring along.
+      transformStyle: (_previousStyle, nextStyle) =>
+        withSourceAttribution(nextStyle, BASE_MAP_VECTOR_SOURCE_ID, MAP_DATA_ATTRIBUTION_HTML),
     });
     // Replaces MapLibre's own limits (maxBounds, minZoom) with ours, which depend on
     // the zoom and the map's size. MapLibre calls this for every camera change (pan,
