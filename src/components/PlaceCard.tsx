@@ -107,23 +107,27 @@ function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
 
   return (
     <aside ref={cardRef} className="place-card" aria-labelledby={headingId} tabIndex={-1}>
-      <div className="place-card__top-row">
-        <p className="place-card__kicker">{CATEGORY_LABELS[place.category]}</p>
-        <button
-          type="button"
-          className="place-card__close-button"
-          aria-label="Close details"
-          onClick={onClose}
-        >
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" />
-          </svg>
-        </button>
-      </div>
+      {/* Sticks to the top of the card while the story scrolls under it, so the name and
+          the ✕ stay visible. (A <header> inside <aside> is not a page-level landmark.) */}
+      <header className="place-card__header">
+        <div className="place-card__top-row">
+          <p className="place-card__kicker">{CATEGORY_LABELS[place.category]}</p>
+          <button
+            type="button"
+            className="place-card__close-button"
+            aria-label="Close details"
+            onClick={onClose}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          </button>
+        </div>
 
-      <h2 id={headingId} className="place-card__name">
-        {place.name}
-      </h2>
+        <h2 id={headingId} className="place-card__name">
+          {place.name}
+        </h2>
+      </header>
 
       {metaParts.length > 0 && <p className="place-card__meta">{metaParts.join(" · ")}</p>}
 
