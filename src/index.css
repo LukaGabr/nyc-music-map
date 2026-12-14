@@ -43,6 +43,18 @@ body {
   font-family: var(--font-body);
 }
 
+/* Map overlays (the legend, the zoom/3D pill) while the open map credits cover them;
+   MapView adds and removes this class. visibility: hidden also takes them out of the
+   Tab order and away from screen readers, so no aria is needed. With a transition on
+   the element, visibility switches at the end of the fade-out and the start of the
+   fade-in, so the fade is still seen. ".map-area" makes this beat MapLibre's own
+   ".maplibregl-ctrl { pointer-events: auto }", which loads after this file. */
+.map-area .is-hidden-by-credits {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 /* Hides text visually but keeps it for screen readers (e.g. "opens in a new tab"). */
 .visually-hidden {
   position: absolute;

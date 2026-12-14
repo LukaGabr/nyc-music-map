@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import MapLegend from "./components/MapLegend";
 import MapView from "./components/MapView";
 import PlaceCard from "./components/PlaceCard";
@@ -77,6 +77,9 @@ function App() {
 
   // How much of the map the card covers, as measured by the card itself.
   const [placeCardCoverage, setPlaceCardCoverage] = useState<PlaceCardCoverage | null>(null);
+
+  // The map legend, so MapView can fade it out while the map credits cover it.
+  const mapLegendRef = useRef<HTMLUListElement>(null);
 
   // Only pass the measurement on if it belongs to the place that's selected right now.
   // When switching pins, the map would otherwise briefly see the previous card's size
@@ -192,8 +195,9 @@ function App() {
             onSelectPlace={setSelectedPlaceId}
             coveredArea={mapCoveredArea}
             selectedNeighborhoods={selectedNeighborhoods}
+            legendRef={mapLegendRef}
           />
-          <MapLegend />
+          <MapLegend ref={mapLegendRef} />
           {/* key: a different place gives a fresh card, so focus moves into it again
               and its scroll position starts at the top. */}
           {selectedPlace && (

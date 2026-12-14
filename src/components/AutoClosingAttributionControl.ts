@@ -6,7 +6,7 @@ import {
   type MapLibreMap,
   type Subscription,
 } from "maplibre-gl";
-import { closeCompactAttribution } from "../lib/attributionClosing";
+import { areCompactCreditsOpen, closeCompactAttribution } from "../lib/attributionClosing";
 
 // How long the compact credits stay open after the map loads. OpenStreetMap's
 // attribution guidelines allow collapsing them after 5 seconds or on interaction.
@@ -18,12 +18,22 @@ const AUTO_CLOSE_DELAY_MS = 5000;
 // non-compact mode (a full credits line) nothing is ever closed.
 export class AutoClosingAttributionControl implements IControl {
   private readonly attributionControl: AttributionControl;
+  private readonly onOpenCreditsChange:
+    ((openCreditsElement: HTMLElement | null) => void) | undefined;
   private attributionElement: HTMLElement | null = null;
   private mapSubscriptions: Subscription[] = [];
   private autoCloseTimeoutId: ReturnType<typeof setTimeout> | undefined;
+  private openObserver: MutationObserver | null = null;
+  private wereCreditsOpen = false;
 
-  constructor(options: AttributionControlOptions) {
+  // onOpenCreditsChange: called with the credits element when the compact credits open,
+  // and with null when they close (however that happens).
+  constructor(
+    options: AttributionControlOptions,
+    onOpenCreditsChange?: (openCreditsElement: HTMLElement | null) => void,
+  ) {
     this.attributionControl = new AttributionControl(options);
+    this.onOpenCreditsChange = onOpenCreditsChange;
   }
 
   getDefaultPosition(): ControlPosition {
@@ -42,6 +52,13 @@ export class AutoClosingAttributionControl implements IControl {
         this.autoCloseTimeoutId = setTimeout(this.close, AUTO_CLOSE_DELAY_MS);
       }),
     ];
+    // Watch MapLibre's "credits showing" class and the <details> "open", so every way of
+    // opening or closing is reported once (the ⓘ, MapLibre's own open at load and close
+    // on drag, and ours), and an open is reported only once the credits are laid out.
+    this.openObserver = new MutationObserver(this.reportOpenChange);
+    this.openObserver.observe(this.attributionElement, { attributeFilter: ["class", "open"] });
+    // In case MapLibre already opened them while adding the control.
+    this.reportOpenChange();
     return this.attributionElement;
   }
 
@@ -49,11 +66,22 @@ export class AutoClosingAttributionControl implements IControl {
     clearTimeout(this.autoCloseTimeoutId);
     for (const subscription of this.mapSubscriptions) subscription.unsubscribe();
     this.mapSubscriptions = [];
+    this.openObserver?.disconnect();
+    this.openObserver = null;
     this.attributionControl.onRemove();
     this.attributionElement = null;
   }
 
   private close = () => {
     if (this.attributionElement) closeCompactAttribution(this.attributionElement);
+  };
+
+  // Tells onOpenCreditsChange when the credits go from closed to open or back.
+  private reportOpenChange = () => {
+    const attributionElement = this.attributionElement;
+    const areCreditsOpen = attributionElement ? areCompactCreditsOpen(attributionElement) : false;
+    if (areCreditsOpen === this.wereCreditsOpen) return;
+    this.wereCreditsOpen = areCreditsOpen;
+    this.onOpenCreditsChange?.(areCreditsOpen ? attributionElement : null);
   };
 }

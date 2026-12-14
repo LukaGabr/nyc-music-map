@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { CATEGORY_COLORS } from "../theme";
 import { CATEGORY_LABELS, PLACE_CATEGORIES } from "../types/place";
 import "./MapLegend.css";
@@ -14,9 +15,13 @@ const LEGEND_ITEMS = PLACE_CATEGORIES.map((category) => ({
 // role="list": Safari drops list semantics from a <ul> styled with list-style: none,
 // so VoiceOver wouldn't say "list, 5 items" without it.
 // The dots are decorative (aria-hidden); the text labels carry the meaning.
-function MapLegend() {
+interface MapLegendProps {
+  ref?: Ref<HTMLUListElement>;
+}
+
+function MapLegend({ ref }: MapLegendProps) {
   return (
-    <ul className="map-legend" role="list" aria-label="Map legend">
+    <ul ref={ref} className="map-legend" role="list" aria-label="Map legend">
       {LEGEND_ITEMS.map((legendItem) => (
         <li key={legendItem.category} className="map-legend__item">
           <span

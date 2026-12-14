@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import {
   LngLat,
   MapLibreMap,
@@ -17,6 +17,7 @@ import { fetchCityOutlineShape } from "../data/cityOutline";
 import { neighborhoodBoundaries } from "../data/neighborhoodBoundaries";
 import { constrainCameraToCity } from "../lib/cityCameraConstraint";
 import { offsetToVisibleAreaCenter, type CoveredArea } from "../lib/coveredArea";
+import { doBoxesOverlap } from "../lib/boxOverlap";
 import { withSourceAttribution } from "../lib/mapAttribution";
 import { isPitch3D } from "../lib/mapPitch";
 import { CLOSE_UP_ZOOM, FAR_OUT_ZOOM_THRESHOLD, zoomInIfFarOut } from "../lib/mapZoom";
@@ -55,6 +56,13 @@ const MAP_DATA_ATTRIBUTION_HTML = [
   '<a href="https://www.openmaptiles.org/" target="_blank" rel="noopener noreferrer">© OpenMapTiles</a>',
   '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>',
 ].join(" ");
+
+// Fading out map overlays the open credits would cover (see the effect that uses them).
+// Closer than this many pixels counts as covering, so they never visibly touch.
+const CREDITS_CLEARANCE_PIXELS = 4;
+const HIDDEN_BY_CREDITS_CLASS = "is-hidden-by-credits";
+// The zoom/3D pill (MapLibre's control group in the top-left corner).
+const ZOOM_PILL_SELECTOR = ".maplibregl-ctrl-top-left .maplibregl-ctrl-group";
 
 // Greenwich Village, roughly Washington Square Park.
 // MapLibre always takes coordinates as [longitude, latitude].
@@ -179,6 +187,8 @@ interface MapViewProps {
   coveredArea: CoveredArea | null;
   // Neighborhoods to outline on the map (none: no outlines).
   selectedNeighborhoods: readonly Neighborhood[];
+  // The map legend (rendered next to the map), faded out while the open credits overlap it.
+  legendRef: RefObject<HTMLElement | null>;
 }
 
 function MapView({
@@ -187,6 +197,7 @@ function MapView({
   onSelectPlace,
   coveredArea,
   selectedNeighborhoods,
+  legendRef,
 }: MapViewProps) {
   // The <div> MapLibre draws the map into.
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -196,6 +207,8 @@ function MapView({
   // Whether the city fog has its data (the city outline downloaded and turned into fog).
   // Until then, and if the download fails, no city fog is shown.
   const [isCityOutlineLoaded, setIsCityOutlineLoaded] = useState(false);
+  // The map data credits' element while they're open next to the ⓘ, otherwise null.
+  const [openCreditsElement, setOpenCreditsElement] = useState<HTMLElement | null>(null);
 
   // An "Effect Event": a function that can be called from inside an effect and always
   // sees the latest onSelectPlace, without being an effect dependency. So even if the
@@ -266,7 +279,11 @@ function MapView({
     );
     // The map data credits (bottom-right), without MapLibre's default "MapLibre" link.
     // The same compact ⓘ setting as MapLibre's default, at every map width.
-    mapInstance.addControl(new AutoClosingAttributionControl({ compact: true }), "bottom-right");
+    // It reports when the credits open and close (a state setter: a stable callback).
+    mapInstance.addControl(
+      new AutoClosingAttributionControl({ compact: true }, setOpenCreditsElement),
+      "bottom-right",
+    );
 
     // Sources and layers can only be added once the style has loaded.
     const loadSubscription = mapInstance.on("load", () => {
@@ -570,6 +587,34 @@ function MapView({
     if (!map) return;
     map.getContainer().style.setProperty("--map-covered-bottom", `${coveredArea?.bottom ?? 0}px`);
   }, [map, coveredArea]);
+
+  // Effect: while the map credits are open next to the ⓘ, fade out the legend and the
+  // zoom/3D pill wherever the credits box would cover them (or come within
+  // CREDITS_CLEARANCE_PIXELS); they fade back in when the credits close (the cleanup).
+  // Re-checked when the phone sheet moves the credits (coveredArea, applied by the
+  // effect above). No resize listener: a map resize always closes the credits.
+  useEffect(() => {
+    if (!map || !openCreditsElement) return;
+    const elementsToKeepClear = [
+      legendRef.current,
+      map.getContainer().querySelector<HTMLElement>(ZOOM_PILL_SELECTOR),
+    ].filter((element) => element !== null);
+
+    const creditsBox = openCreditsElement.getBoundingClientRect();
+    for (const element of elementsToKeepClear) {
+      const isCovered = doBoxesOverlap(
+        creditsBox,
+        element.getBoundingClientRect(),
+        CREDITS_CLEARANCE_PIXELS,
+      );
+      element.classList.toggle(HIDDEN_BY_CREDITS_CLASS, isCovered);
+    }
+    return () => {
+      for (const element of elementsToKeepClear) {
+        element.classList.remove(HIDDEN_BY_CREDITS_CLASS);
+      }
+    };
+  }, [map, openCreditsElement, coveredArea, legendRef]);
 
   // Effect 4: glide the map so a newly selected pin lands in the middle of the part of
   // the map the card doesn't cover. Once per selection: this effect also re-runs when

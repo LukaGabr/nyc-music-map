@@ -1,5 +1,5 @@
 /* Restyles MapLibre's zoom and compass buttons (NavigationControl) to match the site:
-   a slim vertical pill with thin line icons. Behavior is unchanged; only the look.
+   a slim vertical pill with thin line icons. Behavior is unchanged; only the look (and the pill's fade).
    Every rule targets .maplibregl-ctrl-group, which only this control has, so the
    attribution control is untouched (except the last rule, which only moves its
    corner above the phone's bottom sheet). Selectors match MapLibre's own specificity,
@@ -138,6 +138,15 @@
 @media (max-width: 640px) {
   .maplibregl-ctrl-top-left .maplibregl-ctrl-group {
     margin: 8px 0 0 8px;
+  }
+}
+
+/* Fades out and in when the open map credits cover it (.is-hidden-by-credits). */
+@media (prefers-reduced-motion: no-preference) {
+  .maplibregl-ctrl-top-left .maplibregl-ctrl-group {
+    transition:
+      opacity 300ms ease,
+      visibility 300ms;
   }
 }
 

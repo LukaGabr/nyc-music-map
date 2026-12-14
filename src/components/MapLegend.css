@@ -27,6 +27,15 @@
   line-height: 16px;
 }
 
+/* Fades out and in when the open map credits cover it (.is-hidden-by-credits). */
+@media (prefers-reduced-motion: no-preference) {
+  .map-legend {
+    transition:
+      opacity 300ms ease,
+      visibility 300ms;
+  }
+}
+
 .map-legend__item {
   display: flex;
   align-items: center;

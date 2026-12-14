@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { closeCompactAttribution, type AttributionElement } from "./attributionClosing";
+import {
+  areCompactCreditsOpen,
+  closeCompactAttribution,
+  type AttributionElement,
+} from "./attributionClosing";
 
 // A stand-in for the attribution's <details> element: just its classes and attributes.
 function buildFakeAttributionElement(classNames: string[], attributeNames: string[]) {
@@ -12,6 +16,7 @@ function buildFakeAttributionElement(classNames: string[], attributeNames: strin
         for (const className of classNamesToRemove) classes.delete(className);
       },
     },
+    hasAttribute: (name) => attributes.has(name),
     removeAttribute: (name) => {
       attributes.delete(name);
     },
@@ -48,5 +53,31 @@ describe("closeCompactAttribution", () => {
     expect(closeCompactAttribution(element)).toBe(false);
     expect([...classes]).toEqual(["maplibregl-ctrl-attrib", "maplibregl-compact"]);
     expect([...attributes]).toEqual([]);
+  });
+});
+
+describe("areCompactCreditsOpen", () => {
+  it("is true with MapLibre's showing class and the <details> open", () => {
+    const { element } = buildFakeAttributionElement(
+      ["maplibregl-ctrl-attrib", "maplibregl-compact", "maplibregl-compact-show"],
+      ["open"],
+    );
+    expect(areCompactCreditsOpen(element)).toBe(true);
+  });
+
+  it("is false with the class but not yet open (the moment in the middle of an ⓘ click)", () => {
+    const { element } = buildFakeAttributionElement(
+      ["maplibregl-ctrl-attrib", "maplibregl-compact", "maplibregl-compact-show"],
+      [],
+    );
+    expect(areCompactCreditsOpen(element)).toBe(false);
+  });
+
+  it("is false when open without the class (a full line, or after MapLibre's drag-close)", () => {
+    const { element } = buildFakeAttributionElement(
+      ["maplibregl-ctrl-attrib", "maplibregl-compact"],
+      ["open"],
+    );
+    expect(areCompactCreditsOpen(element)).toBe(false);
   });
 });
