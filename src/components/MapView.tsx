@@ -34,6 +34,7 @@ import {
   SELECTED_PIN_OUTLINE_COLOR,
 } from "../theme";
 import { PLACE_CATEGORIES, type Neighborhood, type Place } from "../types/place";
+import { AutoClosingAttributionControl } from "./AutoClosingAttributionControl";
 import { NavigationWith3DToggleControl, type CameraFocus } from "./NavigationWith3DToggleControl";
 
 // MapLibre does its heavy lifting (parsing map tiles) in a Web Worker, a separate script
@@ -226,9 +227,8 @@ function MapView({
       center: GREENWICH_VILLAGE_CENTER,
       zoom: INITIAL_ZOOM,
       minZoom: MAP_MIN_ZOOM,
-      // The map data credits (bottom-right). The same compact ⓘ setting as MapLibre's
-      // default, without its default "MapLibre" link.
-      attributionControl: { compact: true },
+      // The map data credits are added below, as a control that closes on its own.
+      attributionControl: false,
       // Show our short credits instead of the ones the base map's tiles bring along.
       transformStyle: (_previousStyle, nextStyle) =>
         withSourceAttribution(nextStyle, BASE_MAP_VECTOR_SOURCE_ID, MAP_DATA_ATTRIBUTION_HTML),
@@ -264,6 +264,9 @@ function MapView({
       }),
       "top-left",
     );
+    // The map data credits (bottom-right), without MapLibre's default "MapLibre" link.
+    // The same compact ⓘ setting as MapLibre's default, at every map width.
+    mapInstance.addControl(new AutoClosingAttributionControl({ compact: true }), "bottom-right");
 
     // Sources and layers can only be added once the style has loaded.
     const loadSubscription = mapInstance.on("load", () => {
