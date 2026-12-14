@@ -11,9 +11,9 @@ interface SiteHeaderProps {
 function SiteHeader({ mobileView, onMobileViewChange }: SiteHeaderProps) {
   return (
     <header className="site-header">
-      {/* The page's one <h1>. The square is a placeholder for the real logo. */}
+      {/* The page's one <h1>. The logo is decorative (empty alt), since the name sits right next to it. */}
       <h1 className="site-header__title">
-        <span className="site-header__logo" aria-hidden="true" />
+        <img className="site-header__logo" src="/segno-logo-square.svg" alt="" />
         NYC Music Map
       </h1>
 
