@@ -215,4 +215,41 @@ export const places: Place[] = [
     publicAccess: true,
     verified: true,
   },
+  {
+    id: "jimi-hendrix-way",
+    name: "Jimi Hendrix Way",
+    address: "West 8th Street and Sixth Avenue, New York, NY 10011",
+    latitude: 40.733487,
+    longitude: -73.999538,
+    category: "tribute",
+    artists: ["Jimi Hendrix"],
+    works: [],
+    genres: ["rock"],
+    decades: ["2020s"],
+    neighborhoods: ["Greenwich Village"],
+    borough: "Manhattan",
+    shortDescription:
+      "The corner where West 8th Street was co-named Jimi Hendrix Way in 2026, near the studio he founded.",
+    story: [
+      'A section of West 8th Street in Greenwich Village carries the honorary name "Jimi Hendrix Way." The permanent green street sign stands at the corner of Sixth Avenue and West 8th Street, near Electric Lady Studios, the recording studio Hendrix founded.',
+      "The name became official at a ceremony on June 10, 2026, after a temporary sign had first gone up outside the studio in 2024. According to Time Out, the effort began with a local petition inside the studio shortly after Hendrix's death in 1970.",
+    ].join("\n\n"),
+    sources: [
+      {
+        label: "Experience Hendrix: NYC to co-name West 8th Street for Jimi Hendrix (2026)",
+        url: "https://www.jimihendrix.com/news/nyc-to-co-name-west-8th-street-for-jimi-hendrix-following-weather-delay-launching-national-education-partnership-with-experience-hendrix-l-l-c-and-stevie-van-zandts-teachrock-at-the-histor/",
+      },
+      {
+        label: "Time Out: West 8th Street has now been named after Jimi Hendrix (2026)",
+        url: "https://www.timeout.com/newyork/news/west-8th-street-in-the-west-village-has-now-been-named-after-jimi-hendrix-061526",
+      },
+      {
+        label: "CBS New York: NYC street renamed for Jimi Hendrix (2024)",
+        url: "https://www.cbsnews.com/newyork/news/nyc-street-renamed-for-jimi-hendrix/",
+      },
+    ],
+    status: "open",
+    publicAccess: true,
+    verified: true,
+  },
 ];
