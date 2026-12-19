@@ -13,7 +13,7 @@ const LEGEND_ITEMS = PLACE_CATEGORIES.map((category) => ({
 
 // A key to the pin colors, shown over the bottom of the map. Display only.
 // role="list": Safari drops list semantics from a <ul> styled with list-style: none,
-// so VoiceOver wouldn't say "list, 5 items" without it.
+// so VoiceOver wouldn't say "list, 6 items" without it.
 // The dots are decorative (aria-hidden); the text labels carry the meaning.
 interface MapLegendProps {
   ref?: Ref<HTMLUListElement>;

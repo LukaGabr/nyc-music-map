@@ -2,7 +2,7 @@ import { CATEGORY_COLORS } from "../theme";
 import { CATEGORY_LABELS, PLACE_CATEGORIES, type PlaceCategory } from "../types/place";
 import FilterDropdown, { type FilterOption } from "./FilterDropdown";
 
-// The five category checkboxes, built once when this file loads (not on every render),
+// One checkbox per category, built once when this file loads (not on every render),
 // in PLACE_CATEGORIES order, each with its label and its pin color for the dot.
 const CATEGORY_OPTIONS: readonly FilterOption<PlaceCategory>[] = PLACE_CATEGORIES.map(
   (category) => ({

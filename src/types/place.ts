@@ -11,6 +11,7 @@ export const PLACE_CATEGORIES = [
   "historic_spot",
   "studio",
   "residence",
+  "tribute",
 ] as const;
 export type PlaceCategory = (typeof PLACE_CATEGORIES)[number];
 
@@ -89,6 +90,7 @@ export const CATEGORY_LABELS: Record<PlaceCategory, string> = {
   historic_spot: "Historic spot",
   studio: "Studio",
   residence: "Residence",
+  tribute: "Tributes & memorials",
 };
 
 export const STATUS_LABELS: Record<PlaceStatus, string> = {

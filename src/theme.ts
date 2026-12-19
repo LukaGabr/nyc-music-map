@@ -20,6 +20,7 @@ export const CATEGORY_COLORS: Record<PlaceCategory, string> = {
   album_location: "#A0329B", // magenta
   historic_spot: "#0E6E6A", // teal
   residence: "#5E4B3C", // warm brown
+  tribute: "#203360", // night blue
 };
 
 // White ring around each pin so it stands out from streets and labels.

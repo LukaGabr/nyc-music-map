@@ -57,7 +57,7 @@
   z-index: 20;
   /* Long lists (e.g. 24 genres) scroll inside the popover instead of running off the
      screen: at most 320px, or half the visible screen height if that's smaller. The
-     5 categories (about 200px) are well under this, so they look the same as before. */
+     6 categories (about 230px) are well under this, so they look the same as before. */
   max-height: min(320px, 50dvh);
   overflow-y: auto;
   /* Scrolling to the end of the options doesn't start scrolling the page or list behind. */
