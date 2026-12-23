@@ -380,9 +380,10 @@ function MapView({
   // value at the moment it's pressed.
   const cameraFocusForTurningOn3DRef = useRef<CameraFocus | null>(null);
 
-  // The place the map last glided to, so Effect 4 glides once per selection and not
-  // again when filters, search or the card's size change while that place stays selected.
-  const lastGlidedToPlaceIdRef = useRef<string | null>(null);
+  // The place the map last glided to and where its card was ("bottom" or "side"), so Effect 4
+  // glides once per selection, and once more when turning the phone moves the card. Not when
+  // filters, search or the card's size change while that place stays selected.
+  const lastGlideRef = useRef<string | null>(null);
 
   // Effect 1: create the map once, add the source and layers when it loads,
   // and destroy everything when the component unmounts.
@@ -896,20 +897,22 @@ function MapView({
   }, [map, openCreditsElement, coveredArea, legendRef]);
 
   // Effect 4: glide the map so a newly selected pin lands in the middle of the part of
-  // the map the card doesn't cover. Once per selection: this effect also re-runs when
+  // the map the card doesn't cover. Once per selection, and again when the card moves between
+  // the bottom and the side (the phone was turned): this effect also re-runs when
   // places (filters, search) or the card's measured size change, and those re-runs
   // mustn't pull the map back if the user has moved it since.
   useEffect(() => {
     // Nothing selected (including "selection just cleared"): leave the map where it is,
     // and forget the last glide, so selecting the same place again glides again.
     if (!selectedPlaceId) {
-      lastGlidedToPlaceIdRef.current = null;
+      lastGlideRef.current = null;
       return;
     }
     // No measurement yet: wait; this effect runs again once the card reports its size.
     if (!map || !coveredArea) return;
-    // Already glided to this place: nothing new was selected.
-    if (lastGlidedToPlaceIdRef.current === selectedPlaceId) return;
+    // Already glided to this place with the card where it is now.
+    const currentGlide = `${selectedPlaceId} ${coveredArea.bottom > 0 ? "bottom" : "side"}`;
+    if (lastGlideRef.current === currentGlide) return;
 
     const selectedPlace = places.find((place) => place.id === selectedPlaceId);
     if (!selectedPlace) return;
@@ -945,7 +948,7 @@ function MapView({
       zoom: zoomInIfFarOut(map.getZoom()),
       duration: GLIDE_DURATION,
     });
-    lastGlidedToPlaceIdRef.current = selectedPlaceId;
+    lastGlideRef.current = currentGlide;
   }, [map, places, selectedPlaceId, coveredArea]);
 
   // Effect 5: clicks and hover. Depends only on the map, so listeners are added once.
