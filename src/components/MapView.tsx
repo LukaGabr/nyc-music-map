@@ -240,6 +240,7 @@ const HIT_AREA_LAYER_IDS = [
   PLACES_HIT_AREA_LAYER_ID,
   PLACE_CLUSTERS_HIT_AREA_LAYER_ID,
   SELECTED_PLACE_HIT_AREA_LAYER_ID,
+  SELECTED_CLUSTER_BADGE_LAYER_ID,
 ];
 
 // Used only if a feature somehow has a category with no color.
@@ -268,13 +269,18 @@ const CATEGORY_COLOR_EXPRESSION: CirclePaint["circle-color"] = [
 ];
 
 // Turns a feature from one of the hit-area layers into the pin or cluster it stands for,
-// or null if it's neither (which shouldn't happen).
+// or null if it's neither (which shouldn't happen). The selected pin and its badge stand for
+// the cluster they're in, if any: it isn't drawn, but it's still in the places source.
 function readTapTarget(map: MapLibreMap, feature: MapGeoJSONFeature): TapTarget | null {
   if (feature.geometry.type !== "Point") return null;
   const [longitude, latitude] = feature.geometry.coordinates;
   const screenPosition = map.project([longitude, latitude]);
+  const [placesFeature] =
+    feature.source === PLACES_SOURCE_ID
+      ? [feature]
+      : map.querySourceFeatures(PLACES_SOURCE_ID, { filter: ["get", "isSelected"] });
   // MapLibre gives clusters (and only clusters) a "cluster_id".
-  const clusterId: unknown = feature.properties.cluster_id;
+  const clusterId: unknown = placesFeature?.properties.cluster_id;
   if (typeof clusterId === "number") return { kind: "cluster", clusterId, screenPosition };
   const placeId: unknown = feature.properties.id;
   if (typeof placeId === "string") return { kind: "place", placeId, screenPosition };
@@ -939,9 +945,10 @@ function MapView({
 
     // One handler for every click on the map: ask MapLibre which hit-area circles are
     // under the click point. The nearest one wins (hit areas overlap, and MapLibre lists
-    // them by drawing order, not distance): a pin gets selected, a cluster gets zoomed into
-    // and leaves the selection as it is. Nothing there clears the selection. (Separate "pin
-    // click" and "map click" handlers would both fire on a pin click.)
+    // them by drawing order, not distance): a pin gets selected, a cluster (or the selected
+    // pin with a badge) gets zoomed into and leaves the selection as it is. Nothing there
+    // clears the selection. (Separate "pin click" and "map click" handlers would both fire
+    // on a pin click.)
     const handleMapClick = (event: MapMouseEvent) => {
       // A new click replaces a cluster click that's still waiting for its answer.
       pendingClusterClickRef.current?.abort();
