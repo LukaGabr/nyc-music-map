@@ -22,6 +22,7 @@ import { doBoxesOverlap } from "../lib/boxOverlap";
 import { withSourceAttribution } from "../lib/mapAttribution";
 import { isPitch3D } from "../lib/mapPitch";
 import { CLOSE_UP_ZOOM, FAR_OUT_ZOOM_THRESHOLD, zoomInIfFarOut } from "../lib/mapZoom";
+import { findNearestPin } from "../lib/nearestPin";
 import { NYC_BOUNDS } from "../lib/nycBounds";
 import { buildFogAroundShapes, buildNeighborhoodFog, chooseVisibleFog } from "../lib/mapFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
@@ -731,14 +732,20 @@ function MapView({
     if (!map) return;
 
     // One handler for every click on the map: ask MapLibre which hit-area circles are
-    // under the click point. A pin there selects it; nothing there clears the selection.
-    // (Separate "pin click" and "map click" handlers would both fire on a pin click.)
+    // under the click point. The nearest pin there gets selected (hit areas of close pins
+    // overlap, and MapLibre lists them by drawing order, not distance); nothing there
+    // clears the selection. (Separate "pin click" and "map click" handlers would both
+    // fire on a pin click.)
     const handleMapClick = (event: MapMouseEvent) => {
-      const [clickedFeature] = map.queryRenderedFeatures(event.point, {
-        layers: [PLACES_HIT_AREA_LAYER_ID],
-      });
-      const clickedPlaceId = clickedFeature?.properties?.id;
-      selectPlace(typeof clickedPlaceId === "string" ? clickedPlaceId : null);
+      const pinsUnderClick = map
+        .queryRenderedFeatures(event.point, { layers: [PLACES_HIT_AREA_LAYER_ID] })
+        .flatMap((feature) => {
+          const placeId: unknown = feature.properties.id;
+          if (feature.geometry.type !== "Point" || typeof placeId !== "string") return [];
+          const [longitude, latitude] = feature.geometry.coordinates;
+          return [{ placeId, screenPosition: map.project([longitude, latitude]) }];
+        });
+      selectPlace(findNearestPin(event.point, pinsUnderClick)?.placeId ?? null);
     };
     const showPointerCursor = () => {
       map.getCanvas().style.cursor = "pointer";
