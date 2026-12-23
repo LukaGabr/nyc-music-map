@@ -4,6 +4,7 @@ import {
   MapLibreMap,
   setWorkerUrl,
   type AddLayerObject,
+  type ExpressionSpecification,
   type FilterSpecification,
   type GeoJSONSource,
   type MapMouseEvent,
@@ -19,6 +20,7 @@ import { neighborhoodBoundaries } from "../data/neighborhoodBoundaries";
 import { constrainCameraToCity } from "../lib/cityCameraConstraint";
 import { offsetToVisibleAreaCenter, type CoveredArea } from "../lib/coveredArea";
 import { doBoxesOverlap } from "../lib/boxOverlap";
+import { drawCircleImage } from "../lib/circleImage";
 import { withSourceAttribution } from "../lib/mapAttribution";
 import { isPitch3D } from "../lib/mapPitch";
 import { CLOSE_UP_ZOOM, FAR_OUT_ZOOM_THRESHOLD, zoomInIfFarOut } from "../lib/mapZoom";
@@ -27,6 +29,7 @@ import { NYC_BOUNDS } from "../lib/nycBounds";
 import { buildFogAroundShapes, buildNeighborhoodFog, chooseVisibleFog } from "../lib/mapFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
+import { buildSelectedClusterBadges } from "../lib/selectedClusterBadge";
 import {
   BUILDING_COLOR,
   CATEGORY_COLORS,
@@ -146,18 +149,22 @@ const CITY_FOG_FADE_IN_DURATION = 400;
 // From bottom to top: the base map's ground, roads and flat buildings, then the 3D
 // buildings, the fog (city or neighborhood, never both), the neighborhood outlines, the
 // base map's labels, and finally our layers in the order they are added: the two hit
-// areas (all pins, selected pin), then pins, then clusters, then the selected pin, then
-// the clusters' counts (last, so the selected pin never hides a count).
+// areas (all pins, selected pin), then pins, then clusters, then the clusters' counts, then
+// the selected pin, then its badge (the count of the cluster it's in, if any).
 const PLACES_SOURCE_ID = "places";
 // Only the selected place, in a source of its own without clustering, so its pin stays
 // visible while the place is also counted inside a cluster.
 const SELECTED_PLACE_SOURCE_ID = "selected-place";
+// The selected pin's count badges, one per zoom level (see buildSelectedClusterBadges).
+const SELECTED_CLUSTER_BADGE_SOURCE_ID = "selected-cluster-badge";
 const PLACES_HIT_AREA_LAYER_ID = "places-hit-area";
 const SELECTED_PLACE_HIT_AREA_LAYER_ID = "places-selected-hit-area";
 const PLACES_LAYER_ID = "places-circles";
 const PLACE_CLUSTERS_LAYER_ID = "places-clusters";
 const PLACE_CLUSTER_COUNTS_LAYER_ID = "places-cluster-counts";
 const SELECTED_PLACE_LAYER_ID = "places-selected";
+const SELECTED_CLUSTER_BADGE_LAYER_ID = "places-selected-cluster-badge";
+const SELECTED_CLUSTER_BADGE_IMAGE_ID = "selected-cluster-badge";
 
 // Clustering: when zoomed out, pins that would crowd each other are merged into one dark
 // circle with a count. MapLibre does the grouping, and redoes it when the places change.
@@ -171,8 +178,50 @@ const CLUSTER_COUNT_FONT = ["Noto Sans Bold"];
 const CLUSTER_COUNT_TEXT_SIZE = 11;
 
 // MapLibre gives clusters (and only clusters) a "point_count" property.
-const IS_CLUSTER_FILTER: FilterSpecification = ["has", "point_count"];
 const IS_SINGLE_PLACE_FILTER: FilterSpecification = ["!", ["has", "point_count"]];
+// The cluster holding the selected place isn't drawn: the selected pin stands in for it,
+// with the count on its badge. "isSelected" on a cluster comes from clusterProperties below.
+const IS_CLUSTER_WITHOUT_SELECTED_PLACE_FILTER: FilterSpecification = [
+  "all",
+  ["has", "point_count"],
+  ["!", ["get", "isSelected"]],
+];
+
+// The selected pin's size: [zoom, radius in pixels] steps, with a smooth change in between.
+const SELECTED_PIN_RADIUS_STEPS = [
+  [11, 7],
+  [15, 11],
+  [18, 14],
+] as const;
+const SELECTED_PIN_OUTLINE_WIDTH = 3;
+const SELECTED_PIN_RADIUS_BY_ZOOM: CirclePaint["circle-radius"] = [
+  "interpolate",
+  ["linear"],
+  ["zoom"],
+  ...SELECTED_PIN_RADIUS_STEPS.flat(),
+];
+
+// The count badge on the selected pin.
+const SELECTED_CLUSTER_BADGE_DIAMETER = 17;
+const SELECTED_CLUSTER_BADGE_OUTLINE_WIDTH = 1.5;
+const SELECTED_CLUSTER_BADGE_TEXT_SIZE = 10;
+// The badge image is drawn at 3x, so it's sharp on phone and Retina screens.
+const SELECTED_CLUSTER_BADGE_PIXEL_RATIO = 3;
+
+// How far the badge's center sits from the pin's center: on the pin's outer edge, halfway
+// between up and right (45 degrees), at every zoom. Pixels times unitsPerPixel.
+function buildBadgeOffsetByZoom(unitsPerPixel: number): ExpressionSpecification {
+  return [
+    "interpolate",
+    ["linear"],
+    ["zoom"],
+    ...SELECTED_PIN_RADIUS_STEPS.flatMap(([zoom, radius]) => {
+      const offset = (radius + SELECTED_PIN_OUTLINE_WIDTH) * Math.SQRT1_2 * unitsPerPixel;
+      // Negative is up.
+      return [zoom, ["literal", [offset, -offset]]];
+    }),
+  ] as ExpressionSpecification;
+}
 
 // Radius of the invisible tap target. 22px radius ≈ 44px across, the commonly
 // recommended minimum size for something you tap with a finger.
@@ -464,11 +513,18 @@ function MapView({
         cluster: true,
         clusterRadius: CLUSTER_RADIUS_PIXELS,
         clusterMaxZoom: CLUSTER_MAX_ZOOM,
+        // Marks a cluster as selected if any place in it is.
+        clusterProperties: { isSelected: ["any", ["get", "isSelected"]] },
       });
       mapInstance.addSource(SELECTED_PLACE_SOURCE_ID, {
         type: "geojson",
         // Start empty (nothing selected); Effect 3 fills in the selected place.
         data: placesToGeoJson([]),
+      });
+      mapInstance.addSource(SELECTED_CLUSTER_BADGE_SOURCE_ID, {
+        type: "geojson",
+        // Start empty too; Effect 2 fills in the badges.
+        data: { type: "FeatureCollection", features: [] },
       });
 
       // Layer 1: a big invisible circle under each pin (not under clusters). Clicks and
@@ -505,13 +561,13 @@ function MapView({
         },
       });
 
-      // Layer 4: clusters. Dark, so they don't look like any category, and a little
-      // bigger than a pin at the same zoom.
+      // Layer 4: clusters, except the one holding the selected place. Dark, so they don't
+      // look like any category, and a little bigger than a pin at the same zoom.
       mapInstance.addLayer({
         id: PLACE_CLUSTERS_LAYER_ID,
         type: "circle",
         source: PLACES_SOURCE_ID,
-        filter: IS_CLUSTER_FILTER,
+        filter: IS_CLUSTER_WITHOUT_SELECTED_PLACE_FILTER,
         paint: {
           "circle-color": COLOR_INK,
           "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 9, 15, 12],
@@ -520,7 +576,23 @@ function MapView({
         },
       });
 
-      // Layer 5: the selected pin again, bigger and with a dark ring, on top of
+      // Layer 5: how many places each cluster holds.
+      mapInstance.addLayer({
+        id: PLACE_CLUSTER_COUNTS_LAYER_ID,
+        type: "symbol",
+        source: PLACES_SOURCE_ID,
+        filter: IS_CLUSTER_WITHOUT_SELECTED_PLACE_FILTER,
+        layout: {
+          "text-field": ["get", "point_count_abbreviated"],
+          "text-font": CLUSTER_COUNT_FONT,
+          "text-size": CLUSTER_COUNT_TEXT_SIZE,
+          // Always show the count: MapLibre normally hides text that touches other text.
+          "text-allow-overlap": true,
+        },
+        paint: { "text-color": COLOR_PAPER },
+      });
+
+      // Layer 6: the selected pin again, bigger and with a dark ring, on top of
       // the other pins and the clusters. Its source holds only the selected place.
       mapInstance.addLayer({
         id: SELECTED_PLACE_LAYER_ID,
@@ -528,23 +600,41 @@ function MapView({
         source: SELECTED_PLACE_SOURCE_ID,
         paint: {
           "circle-color": CATEGORY_COLOR_EXPRESSION,
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 7, 15, 11, 18, 14],
+          "circle-radius": SELECTED_PIN_RADIUS_BY_ZOOM,
           "circle-stroke-color": SELECTED_PIN_OUTLINE_COLOR,
-          "circle-stroke-width": 3,
+          "circle-stroke-width": SELECTED_PIN_OUTLINE_WIDTH,
         },
       });
 
-      // Layer 6: how many places each cluster holds, including the selected place.
+      // Layer 7: the count of the cluster the selected place is in, as a small badge on
+      // the selected pin's top right edge. Symbols always face the screen, so the badge
+      // stays at the top right when the map is rotated or tilted.
+      mapInstance.addImage(
+        SELECTED_CLUSTER_BADGE_IMAGE_ID,
+        drawCircleImage({
+          diameterPixels: SELECTED_CLUSTER_BADGE_DIAMETER,
+          fillColor: COLOR_INK,
+          outlineColor: PIN_OUTLINE_COLOR,
+          outlineWidthPixels: SELECTED_CLUSTER_BADGE_OUTLINE_WIDTH,
+          pixelRatio: SELECTED_CLUSTER_BADGE_PIXEL_RATIO,
+        }),
+        { pixelRatio: SELECTED_CLUSTER_BADGE_PIXEL_RATIO },
+      );
       mapInstance.addLayer({
-        id: PLACE_CLUSTER_COUNTS_LAYER_ID,
+        id: SELECTED_CLUSTER_BADGE_LAYER_ID,
         type: "symbol",
-        source: PLACES_SOURCE_ID,
-        filter: IS_CLUSTER_FILTER,
+        source: SELECTED_CLUSTER_BADGE_SOURCE_ID,
+        // The source has one badge per zoom level; show only the current one.
+        filter: ["==", ["get", "zoomLevel"], ["zoom"]],
         layout: {
-          "text-field": ["get", "point_count_abbreviated"],
+          "icon-image": SELECTED_CLUSTER_BADGE_IMAGE_ID,
+          "icon-offset": buildBadgeOffsetByZoom(1),
+          "icon-allow-overlap": true,
+          "text-field": ["to-string", ["get", "placeCount"]],
           "text-font": CLUSTER_COUNT_FONT,
-          "text-size": CLUSTER_COUNT_TEXT_SIZE,
-          // Always show the count: MapLibre normally hides text that touches other text.
+          "text-size": SELECTED_CLUSTER_BADGE_TEXT_SIZE,
+          // Text offsets are measured in text sizes instead of pixels.
+          "text-offset": buildBadgeOffsetByZoom(1 / SELECTED_CLUSTER_BADGE_TEXT_SIZE),
           "text-allow-overlap": true,
         },
         paint: { "text-color": COLOR_PAPER },
@@ -596,12 +686,20 @@ function MapView({
     };
   }, [map]);
 
-  // Effect 2: whenever places change, swap the source's data. The layers stay as they are
-  // and simply redraw, which is much cheaper than removing and re-adding them.
+  // Effect 2: whenever places or the selection change, swap the data of the clustered
+  // places and of the selected pin's count badge. The layers stay as they are and simply
+  // redraw, which is much cheaper than removing and re-adding them.
   useEffect(() => {
     if (!map) return;
-    map.getSource<GeoJSONSource>(PLACES_SOURCE_ID)?.setData(placesToGeoJson(places));
-  }, [map, places]);
+    const placeFeatures = placesToGeoJson(places, selectedPlaceId);
+    map.getSource<GeoJSONSource>(PLACES_SOURCE_ID)?.setData(placeFeatures);
+    map.getSource<GeoJSONSource>(SELECTED_CLUSTER_BADGE_SOURCE_ID)?.setData(
+      buildSelectedClusterBadges(placeFeatures, {
+        radiusPixels: CLUSTER_RADIUS_PIXELS,
+        maxZoom: CLUSTER_MAX_ZOOM,
+      }),
+    );
+  }, [map, places, selectedPlaceId]);
 
   // Effect 3: put the selected place, or nothing, in the selected pin's own source.
   useEffect(() => {

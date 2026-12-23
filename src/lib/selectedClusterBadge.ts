@@ -29,9 +29,12 @@ const WHOLE_WORLD: [number, number, number, number] = [-180, -90, 180, 90];
 // place is inside a cluster, all at the selected place's own position. The map shows only
 // the one for the current zoom level. Empty if nothing is selected or nothing merges.
 //
-// It groups the places with the same code MapLibre uses for the clusters on the map, so
-// the counts are the same. Knowing them in advance means nothing has to be copied from the
-// map while it zooms, so a badge can't show an old count.
+// It groups the places the same way MapLibre groups them on the map, so the counts match.
+// But MapLibre ships its own copy of this clustering code, so its version and our package's
+// can drift apart: after updating either one, recheck the badges against the real clusters.
+//
+// Knowing the counts in advance means nothing has to be copied from the map while it
+// zooms, so a badge can't show an old count.
 export function buildSelectedClusterBadges(
   placeFeatures: PlaceFeatureCollection,
   clusterSettings: ClusterSettings,
