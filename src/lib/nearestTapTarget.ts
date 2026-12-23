@@ -7,13 +7,7 @@ interface ScreenPosition {
 // Something on the map you can tap: a place's pin, or a cluster of places.
 export type TapTarget =
   | { kind: "place"; placeId: string; screenPosition: ScreenPosition }
-  | {
-      kind: "cluster";
-      clusterId: number;
-      // [longitude, latitude]
-      clusterCenter: [number, number];
-      screenPosition: ScreenPosition;
-    };
+  | { kind: "cluster"; clusterId: number; screenPosition: ScreenPosition };
 
 // The tap target closest to the clicked point, or undefined if there are none.
 // If two are equally close, the first one in the list wins.

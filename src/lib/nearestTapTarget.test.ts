@@ -14,7 +14,6 @@ const rightPin: TapTarget = {
 const clusterBelowLeftPin: TapTarget = {
   kind: "cluster",
   clusterId: 1,
-  clusterCenter: [-73.99, 40.73],
   screenPosition: { x: 100, y: 130 },
 };
 

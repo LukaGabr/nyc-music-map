@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import {
   LngLat,
+  LngLatBounds,
   MapLibreMap,
   setWorkerUrl,
   type AddLayerObject,
@@ -24,12 +25,7 @@ import { doBoxesOverlap } from "../lib/boxOverlap";
 import { drawCircleImage } from "../lib/circleImage";
 import { withSourceAttribution } from "../lib/mapAttribution";
 import { isPitch3D } from "../lib/mapPitch";
-import {
-  CLOSE_UP_ZOOM,
-  FAR_OUT_ZOOM_THRESHOLD,
-  zoomInIfFarOut,
-  zoomToSplitCluster,
-} from "../lib/mapZoom";
+import { CLOSE_UP_ZOOM, FAR_OUT_ZOOM_THRESHOLD, zoomInIfFarOut } from "../lib/mapZoom";
 import { findNearestTapTarget, type TapTarget } from "../lib/nearestTapTarget";
 import { NYC_BOUNDS } from "../lib/nycBounds";
 import { buildFogAroundShapes, buildNeighborhoodFog, chooseVisibleFog } from "../lib/mapFog";
@@ -252,6 +248,9 @@ const FALLBACK_PIN_COLOR = "#888888";
 // How long the glide to a selected pin or a clicked cluster takes.
 const GLIDE_DURATION = 600;
 
+// Room to keep around a clicked cluster's pins, so none sits right at the edge.
+const CLUSTER_FIT_PADDING_PIXELS = 40;
+
 // The category list split into its first item and the rest (used by the color expression).
 const [firstCategory, ...otherCategories] = PLACE_CATEGORIES;
 
@@ -276,9 +275,7 @@ function readTapTarget(map: MapLibreMap, feature: MapGeoJSONFeature): TapTarget 
   const screenPosition = map.project([longitude, latitude]);
   // MapLibre gives clusters (and only clusters) a "cluster_id".
   const clusterId: unknown = feature.properties.cluster_id;
-  if (typeof clusterId === "number") {
-    return { kind: "cluster", clusterId, clusterCenter: [longitude, latitude], screenPosition };
-  }
+  if (typeof clusterId === "number") return { kind: "cluster", clusterId, screenPosition };
   const placeId: unknown = feature.properties.id;
   if (typeof placeId === "string") return { kind: "place", placeId, screenPosition };
   return null;
@@ -325,20 +322,32 @@ function MapView({
     onSelectPlace(placeId);
   });
 
-  // Glides to a clicked cluster, zooming in until it splits. An Effect Event too, so it
-  // reads the latest covered area when MapLibre's answer arrives. Like Effect 4, it
-  // centers in the part of the map the card doesn't cover and respects reduced motion.
-  const glideToCluster = useEffectEvent(
-    (clusterCenter: [number, number], clusterExpansionZoom: number) => {
-      if (!map) return;
-      map.easeTo({
-        center: clusterCenter,
-        offset: offsetToVisibleAreaCenter(coveredArea),
-        zoom: zoomToSplitCluster(map.getZoom(), clusterExpansionZoom),
-        duration: GLIDE_DURATION,
-      });
-    },
-  );
+  // Glides to a clicked cluster's places, as close as they all fit on screen. placeBounds is
+  // the box around them. An Effect Event too, so it reads the latest covered area when
+  // MapLibre's answer arrives. Like Effect 4, it centers in the part of the map the card
+  // doesn't cover and respects reduced motion.
+  const glideToPlaces = useEffectEvent((placeBounds: LngLatBounds) => {
+    if (!map) return;
+    // Only the zoom is used: MapLibre's center ignores the tilt, so in 3D it would be off.
+    // It's undefined if the card leaves no room for the padding.
+    const zoomThatFits = map.cameraForBounds(placeBounds, {
+      bearing: map.getBearing(),
+      maxZoom: CLOSE_UP_ZOOM,
+      padding: {
+        top: CLUSTER_FIT_PADDING_PIXELS,
+        left: CLUSTER_FIT_PADDING_PIXELS,
+        right: CLUSTER_FIT_PADDING_PIXELS + (coveredArea?.right ?? 0),
+        bottom: CLUSTER_FIT_PADDING_PIXELS + (coveredArea?.bottom ?? 0),
+      },
+    })?.zoom;
+    map.easeTo({
+      center: placeBounds.getCenter(),
+      offset: offsetToVisibleAreaCenter(coveredArea),
+      // Never zoom out.
+      zoom: Math.max(map.getZoom(), zoomThatFits ?? CLOSE_UP_ZOOM),
+      duration: GLIDE_DURATION,
+    });
+  });
 
   // Cancels the clicked cluster we're still waiting on (see Effect 5), if any.
   const pendingClusterClickRef = useRef<AbortController | null>(null);
@@ -902,18 +911,24 @@ function MapView({
   useEffect(() => {
     if (!map) return;
 
-    // Ask MapLibre at which zoom the cluster splits, then glide there. It answers a moment
+    // Ask MapLibre which places the cluster holds, then glide to them. It answers a moment
     // later (its worker knows the clusters), so the answer is ignored if by then the user
     // clicked something else, the clusters changed (Effect 2) or the map is gone.
-    const zoomIntoCluster = (clusterId: number, clusterCenter: [number, number]) => {
+    const zoomIntoCluster = (clusterId: number) => {
       const abortController = new AbortController();
       pendingClusterClickRef.current = abortController;
       map
         .getSource<GeoJSONSource>(PLACES_SOURCE_ID)
-        ?.getClusterExpansionZoom(clusterId)
-        .then((clusterExpansionZoom) => {
+        ?.getClusterLeaves(clusterId, Infinity, 0) // All of them, from the first one on.
+        .then((placeFeatures) => {
           if (abortController.signal.aborted) return;
-          glideToCluster(clusterCenter, clusterExpansionZoom);
+          const placeBounds = new LngLatBounds();
+          for (const { geometry } of placeFeatures) {
+            if (geometry.type !== "Point") continue;
+            const [longitude, latitude] = geometry.coordinates;
+            placeBounds.extend([longitude, latitude]);
+          }
+          glideToPlaces(placeBounds);
         })
         .catch((error: unknown) => {
           // Cancelled: whatever went wrong no longer matters.
@@ -937,7 +952,7 @@ function MapView({
         .filter((tapTarget) => tapTarget !== null);
       const nearestTapTarget = findNearestTapTarget(event.point, tapTargets);
       if (nearestTapTarget?.kind === "cluster") {
-        zoomIntoCluster(nearestTapTarget.clusterId, nearestTapTarget.clusterCenter);
+        zoomIntoCluster(nearestTapTarget.clusterId);
       } else {
         selectPlace(nearestTapTarget?.placeId ?? null);
       }
