@@ -145,10 +145,15 @@ const CITY_FOG_FADE_IN_DURATION = 400;
 // Names we give our source (the data) and layers (how the data is drawn).
 // From bottom to top: the base map's ground, roads and flat buildings, then the 3D
 // buildings, the fog (city or neighborhood, never both), the neighborhood outlines, the
-// base map's labels, and finally our layers in the order they are added: hit area, then
-// pins, then clusters, then the clusters' counts, then the selected pin.
+// base map's labels, and finally our layers in the order they are added: the two hit
+// areas (all pins, selected pin), then pins, then clusters, then the selected pin, then
+// the clusters' counts (last, so the selected pin never hides a count).
 const PLACES_SOURCE_ID = "places";
+// Only the selected place, in a source of its own without clustering, so its pin stays
+// visible while the place is also counted inside a cluster.
+const SELECTED_PLACE_SOURCE_ID = "selected-place";
 const PLACES_HIT_AREA_LAYER_ID = "places-hit-area";
+const SELECTED_PLACE_HIT_AREA_LAYER_ID = "places-selected-hit-area";
 const PLACES_LAYER_ID = "places-circles";
 const PLACE_CLUSTERS_LAYER_ID = "places-clusters";
 const PLACE_CLUSTER_COUNTS_LAYER_ID = "places-cluster-counts";
@@ -172,15 +177,20 @@ const IS_SINGLE_PLACE_FILTER: FilterSpecification = ["!", ["has", "point_count"]
 // Radius of the invisible tap target. 22px radius ≈ 44px across, the commonly
 // recommended minimum size for something you tap with a finger.
 const HIT_AREA_RADIUS = 22;
+// The hit areas draw nothing (opacity 0), but MapLibre still finds them under a click.
+const HIT_AREA_PAINT: CirclePaint = {
+  "circle-radius": HIT_AREA_RADIUS,
+  "circle-color": "#000000",
+  "circle-opacity": 0,
+};
+// Every layer a tap or hover on a pin is tested against.
+const PIN_HIT_AREA_LAYER_IDS = [PLACES_HIT_AREA_LAYER_ID, SELECTED_PLACE_HIT_AREA_LAYER_ID];
 
 // Used only if a feature somehow has a category with no color.
 const FALLBACK_PIN_COLOR = "#888888";
 
 // How long the "glide the selected pin to the middle" animation takes.
 const EASE_TO_SELECTED_PLACE_DURATION = 600;
-
-// A filter that matches no feature (no place has an empty id).
-const MATCH_NO_PLACE = "";
 
 // The category list split into its first item and the rest (used by the color expression).
 const [firstCategory, ...otherCategories] = PLACE_CATEGORIES;
@@ -455,23 +465,32 @@ function MapView({
         clusterRadius: CLUSTER_RADIUS_PIXELS,
         clusterMaxZoom: CLUSTER_MAX_ZOOM,
       });
+      mapInstance.addSource(SELECTED_PLACE_SOURCE_ID, {
+        type: "geojson",
+        // Start empty (nothing selected); Effect 3 fills in the selected place.
+        data: placesToGeoJson([]),
+      });
 
-      // Layer 1: a big invisible circle under each pin (not under clusters). It draws
-      // nothing (opacity 0), but clicks and hovers are tested against it, so pins are
-      // easy to tap.
+      // Layer 1: a big invisible circle under each pin (not under clusters). Clicks and
+      // hovers are tested against it, so pins are easy to tap.
       mapInstance.addLayer({
         id: PLACES_HIT_AREA_LAYER_ID,
         type: "circle",
         source: PLACES_SOURCE_ID,
         filter: IS_SINGLE_PLACE_FILTER,
-        paint: {
-          "circle-radius": HIT_AREA_RADIUS,
-          "circle-color": "#000000",
-          "circle-opacity": 0,
-        },
+        paint: HIT_AREA_PAINT,
       });
 
-      // Layer 2: the visible pins (single places only), colored by category.
+      // Layer 2: the same for the selected pin, which layer 1 misses while the place is
+      // inside a cluster.
+      mapInstance.addLayer({
+        id: SELECTED_PLACE_HIT_AREA_LAYER_ID,
+        type: "circle",
+        source: SELECTED_PLACE_SOURCE_ID,
+        paint: HIT_AREA_PAINT,
+      });
+
+      // Layer 3: the visible pins (single places only), colored by category.
       mapInstance.addLayer({
         id: PLACES_LAYER_ID,
         type: "circle",
@@ -486,7 +505,7 @@ function MapView({
         },
       });
 
-      // Layer 3: clusters. Dark, so they don't look like any category, and a little
+      // Layer 4: clusters. Dark, so they don't look like any category, and a little
       // bigger than a pin at the same zoom.
       mapInstance.addLayer({
         id: PLACE_CLUSTERS_LAYER_ID,
@@ -501,7 +520,21 @@ function MapView({
         },
       });
 
-      // Layer 4: how many places each cluster holds.
+      // Layer 5: the selected pin again, bigger and with a dark ring, on top of
+      // the other pins and the clusters. Its source holds only the selected place.
+      mapInstance.addLayer({
+        id: SELECTED_PLACE_LAYER_ID,
+        type: "circle",
+        source: SELECTED_PLACE_SOURCE_ID,
+        paint: {
+          "circle-color": CATEGORY_COLOR_EXPRESSION,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 7, 15, 11, 18, 14],
+          "circle-stroke-color": SELECTED_PIN_OUTLINE_COLOR,
+          "circle-stroke-width": 3,
+        },
+      });
+
+      // Layer 6: how many places each cluster holds, including the selected place.
       mapInstance.addLayer({
         id: PLACE_CLUSTER_COUNTS_LAYER_ID,
         type: "symbol",
@@ -515,21 +548,6 @@ function MapView({
           "text-allow-overlap": true,
         },
         paint: { "text-color": COLOR_PAPER },
-      });
-
-      // Layer 5: the selected pin again, bigger and with a dark ring, drawn on top of
-      // everything. Its filter decides which single place it shows (none at first).
-      mapInstance.addLayer({
-        id: SELECTED_PLACE_LAYER_ID,
-        type: "circle",
-        source: PLACES_SOURCE_ID,
-        filter: ["==", ["get", "id"], MATCH_NO_PLACE],
-        paint: {
-          "circle-color": CATEGORY_COLOR_EXPRESSION,
-          "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 7, 15, 11, 18, 14],
-          "circle-stroke-color": SELECTED_PIN_OUTLINE_COLOR,
-          "circle-stroke-width": 3,
-        },
       });
 
       setMap(mapInstance);
@@ -585,15 +603,14 @@ function MapView({
     map.getSource<GeoJSONSource>(PLACES_SOURCE_ID)?.setData(placesToGeoJson(places));
   }, [map, places]);
 
-  // Effect 3: point the selected-pin layer at the selected place.
+  // Effect 3: put the selected place, or nothing, in the selected pin's own source.
   useEffect(() => {
     if (!map) return;
-    map.setFilter(SELECTED_PLACE_LAYER_ID, [
-      "==",
-      ["get", "id"],
-      selectedPlaceId ?? MATCH_NO_PLACE,
-    ]);
-  }, [map, selectedPlaceId]);
+    const selectedPlace = places.find((place) => place.id === selectedPlaceId);
+    map
+      .getSource<GeoJSONSource>(SELECTED_PLACE_SOURCE_ID)
+      ?.setData(placesToGeoJson(selectedPlace ? [selectedPlace] : []));
+  }, [map, places, selectedPlaceId]);
 
   // Effect 3b: outline the selected neighborhoods and fog everything else. The layers
   // stay; only the outline filter and the fog's data change. Safe from the start: map
@@ -738,7 +755,7 @@ function MapView({
     // fire on a pin click.)
     const handleMapClick = (event: MapMouseEvent) => {
       const pinsUnderClick = map
-        .queryRenderedFeatures(event.point, { layers: [PLACES_HIT_AREA_LAYER_ID] })
+        .queryRenderedFeatures(event.point, { layers: PIN_HIT_AREA_LAYER_IDS })
         .flatMap((feature) => {
           const placeId: unknown = feature.properties.id;
           if (feature.geometry.type !== "Point" || typeof placeId !== "string") return [];
@@ -757,8 +774,8 @@ function MapView({
     // Each map.on(...) returns a subscription we can cancel later.
     const subscriptions = [
       map.on("click", handleMapClick),
-      map.on("mouseenter", PLACES_HIT_AREA_LAYER_ID, showPointerCursor),
-      map.on("mouseleave", PLACES_HIT_AREA_LAYER_ID, resetCursor),
+      map.on("mouseenter", PIN_HIT_AREA_LAYER_IDS, showPointerCursor),
+      map.on("mouseleave", PIN_HIT_AREA_LAYER_IDS, resetCursor),
     ];
 
     return () => {
