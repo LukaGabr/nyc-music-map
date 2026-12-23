@@ -256,6 +256,9 @@ const FIT_PADDING_PIXELS = 40;
 // The closest a cluster or badge click zooms in. One past where the last clusters split, so
 // even a click just before that point clearly moves the map and spreads the pins out.
 const CLUSTER_CLICK_MAX_ZOOM = CLOSE_UP_ZOOM + 1;
+// On phones with a card open: what only fits from further out than this would be tiny, or
+// behind the card (the city limits stop the map from sliding up far enough).
+const LOWEST_ZOOM_ABOVE_CARD = 10.5;
 
 // The category list split into its first item and the rest (used by the color expression).
 const [firstCategory, ...otherCategories] = PLACE_CATEGORIES;
@@ -352,10 +355,18 @@ function MapView({
         bottom: FIT_PADDING_PIXELS + (coveredArea?.bottom ?? 0),
       },
     })?.zoom;
+    const zoom = Math.max(lowestZoom, zoomThatFits ?? CLOSE_UP_ZOOM);
+    // Too far out to be useful above a phone's card: glide to the open place's pin instead.
+    const placeToShowInstead =
+      coveredArea?.bottom && zoom < LOWEST_ZOOM_ABOVE_CARD
+        ? places.find((place) => place.id === selectedPlaceId)
+        : undefined;
     map.easeTo({
-      center: bounds.getCenter(),
+      center: placeToShowInstead
+        ? [placeToShowInstead.longitude, placeToShowInstead.latitude]
+        : bounds.getCenter(),
       offset: offsetToVisibleAreaCenter(coveredArea),
-      zoom: Math.max(lowestZoom, zoomThatFits ?? CLOSE_UP_ZOOM),
+      zoom: placeToShowInstead ? zoomInIfFarOut(map.getZoom()) : zoom,
       duration: GLIDE_DURATION,
     });
   });
