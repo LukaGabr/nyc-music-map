@@ -32,6 +32,7 @@ import { buildFogAroundShapes, buildNeighborhoodFog, chooseVisibleFog } from "..
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
 import { placesToGeoJson } from "../lib/placesToGeoJson";
 import { buildSelectedClusterBadges } from "../lib/selectedClusterBadge";
+import { findSelectedNeighborhoodsBounds } from "../lib/selectedNeighborhoodsBounds";
 import {
   BUILDING_COLOR,
   CATEGORY_COLORS,
@@ -249,8 +250,9 @@ const FALLBACK_PIN_COLOR = "#888888";
 // How long the glide to a selected pin or a clicked cluster takes.
 const GLIDE_DURATION = 600;
 
-// Room to keep around a clicked cluster's pins, so none sits right at the edge.
-const CLUSTER_FIT_PADDING_PIXELS = 40;
+// Room to keep around a clicked cluster's pins or the selected neighborhoods, so nothing
+// sits right at the edge.
+const FIT_PADDING_PIXELS = 40;
 // The closest a cluster or badge click zooms in. One past where the last clusters split, so
 // even a click just before that point clearly moves the map and spreads the pins out.
 const CLUSTER_CLICK_MAX_ZOOM = CLOSE_UP_ZOOM + 1;
@@ -331,29 +333,29 @@ function MapView({
     onSelectPlace(placeId);
   });
 
-  // Glides to a clicked cluster's places, as close as they all fit on screen. placeBounds is
-  // the box around them. An Effect Event too, so it reads the latest covered area when
-  // MapLibre's answer arrives. Like Effect 4, it centers in the part of the map the card
-  // doesn't cover and respects reduced motion.
-  const glideToPlaces = useEffectEvent((placeBounds: LngLatBounds) => {
+  // Glides to a box (around a clicked cluster's places, or the selected neighborhoods), as
+  // close as it all fits on screen, but never further out than lowestZoom. An Effect Event
+  // too, so it reads the latest covered area without re-running an effect when that changes.
+  // Like Effect 4, it centers in the part of the map the card doesn't cover and respects
+  // reduced motion.
+  const glideToBounds = useEffectEvent((bounds: LngLatBounds, lowestZoom: number) => {
     if (!map) return;
     // Only the zoom is used: MapLibre's center ignores the tilt, so in 3D it would be off.
     // It's undefined if the card leaves no room for the padding.
-    const zoomThatFits = map.cameraForBounds(placeBounds, {
+    const zoomThatFits = map.cameraForBounds(bounds, {
       bearing: map.getBearing(),
       maxZoom: CLUSTER_CLICK_MAX_ZOOM,
       padding: {
-        top: CLUSTER_FIT_PADDING_PIXELS,
-        left: CLUSTER_FIT_PADDING_PIXELS,
-        right: CLUSTER_FIT_PADDING_PIXELS + (coveredArea?.right ?? 0),
-        bottom: CLUSTER_FIT_PADDING_PIXELS + (coveredArea?.bottom ?? 0),
+        top: FIT_PADDING_PIXELS,
+        left: FIT_PADDING_PIXELS,
+        right: FIT_PADDING_PIXELS + (coveredArea?.right ?? 0),
+        bottom: FIT_PADDING_PIXELS + (coveredArea?.bottom ?? 0),
       },
     })?.zoom;
     map.easeTo({
-      center: placeBounds.getCenter(),
+      center: bounds.getCenter(),
       offset: offsetToVisibleAreaCenter(coveredArea),
-      // Never zoom out.
-      zoom: Math.max(map.getZoom(), zoomThatFits ?? CLOSE_UP_ZOOM),
+      zoom: Math.max(lowestZoom, zoomThatFits ?? CLOSE_UP_ZOOM),
       duration: GLIDE_DURATION,
     });
   });
@@ -815,6 +817,14 @@ function MapView({
     );
   }, [map, selectedNeighborhoods, isCityOutlineLoaded]);
 
+  // Effect 3d: when the selected neighborhoods change, glide so they all fit on screen,
+  // zooming out if needed. None selected: leave the map where it is.
+  useEffect(() => {
+    if (!map) return;
+    const bounds = findSelectedNeighborhoodsBounds(selectedNeighborhoods, neighborhoodBoundaries);
+    if (bounds) glideToBounds(bounds, MAP_MIN_ZOOM);
+  }, [map, selectedNeighborhoods]);
+
   // Effect: keep the 3D button's landing spot in step with the selection and the card.
   useEffect(() => {
     const selectedPlace = places.find((place) => place.id === selectedPlaceId);
@@ -937,7 +947,8 @@ function MapView({
             const [longitude, latitude] = geometry.coordinates;
             placeBounds.extend([longitude, latitude]);
           }
-          glideToPlaces(placeBounds);
+          // The current zoom as the lowest: a cluster click never zooms out.
+          glideToBounds(placeBounds, map.getZoom());
         })
         .catch((error: unknown) => {
           // Cancelled: whatever went wrong no longer matters.
