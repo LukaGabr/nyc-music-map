@@ -33,7 +33,7 @@ function withWinding(ring: readonly Position[], counterclockwise: boolean): Posi
 
 // A shape's polygons, whether it's one Polygon or a MultiPolygon (e.g. a neighborhood
 // with piers). Each polygon is [outer ring, ...its holes].
-function polygonsOf(geometry: Polygon | MultiPolygon): Position[][][] {
+export function polygonsOf(geometry: Polygon | MultiPolygon): Position[][][] {
   return geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
 }
 
