@@ -14,7 +14,7 @@ about 2 m:
 
 ```sh
 npx mapshaper@0.8.17 nta2020.geojson \
-  -filter '["SoHo-Little Italy-Hudson Square","Greenwich Village","West Village","Lower East Side","East Village"].includes(ntaname)' \
+  -filter '["SoHo-Little Italy-Hudson Square","Greenwich Village","West Village","Lower East Side","East Village","Central Park"].includes(ntaname)' \
   -filter-fields ntaname \
   -rename-fields name=ntaname \
   -simplify interval=2 keep-shapes \

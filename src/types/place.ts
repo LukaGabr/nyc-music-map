@@ -25,7 +25,8 @@ export type Borough = (typeof BOROUGHS)[number];
 
 // Neighborhoods, using the official NYC Neighborhood Tabulation Area (NTA) names
 // (2020 NTAs, NYC Open Data dataset 9nt8-h7nd), spelled exactly as published.
-// Only the ones our places need plus their direct neighbors; extend as places are added.
+// Only the ones our places need, plus the direct neighbors of the downtown ones; extend
+// as places are added.
 // Ordered by official NTA code (MN0201, MN0202, ...).
 export const NEIGHBORHOODS = [
   "SoHo-Little Italy-Hudson Square", // MN0201
@@ -33,6 +34,7 @@ export const NEIGHBORHOODS = [
   "West Village", // MN0203
   "Lower East Side", // MN0302
   "East Village", // MN0303
+  "Central Park", // MN6491
 ] as const;
 export type Neighborhood = (typeof NEIGHBORHOODS)[number];
 
@@ -135,6 +137,7 @@ export const NEIGHBORHOOD_LABELS: Record<Neighborhood, string> = {
   "West Village": "West Village",
   "Lower East Side": "Lower East Side",
   "East Village": "East Village",
+  "Central Park": "Central Park",
 };
 
 // A reference that backs up facts in a place entry.
