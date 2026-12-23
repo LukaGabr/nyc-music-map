@@ -252,4 +252,38 @@ export const places: Place[] = [
     publicAccess: true,
     verified: true,
   },
+  {
+    id: "strawberry-fields",
+    name: "Strawberry Fields",
+    address:
+      "Strawberry Fields in Central Park (Central Park West / W 72nd St), New York, NY 10023",
+    latitude: 40.775762,
+    longitude: -73.975211,
+    category: "tribute",
+    artists: ["John Lennon"],
+    works: ["Strawberry Fields Forever (The Beatles)", "Imagine (John Lennon)"],
+    genres: ["rock"],
+    decades: ["1980s"],
+    neighborhoods: ["Central Park"],
+    borough: "Manhattan",
+    shortDescription:
+      "The John Lennon memorial in Central Park, across from the Dakota, home of the Imagine mosaic.",
+    story: [
+      'Strawberry Fields is a memorial to John Lennon in Central Park, near the West 72nd Street entrance and across from the Dakota, the apartment building where Lennon and Yoko Ono lived. It takes its name from the Beatles\' 1967 song "Strawberry Fields Forever."',
+      'Lennon was shot and killed in front of the Dakota on December 8, 1980. The City Council named this part of the park Strawberry Fields in March 1981, and after a redesign funded by Yoko Ono and led by landscape architect Bruce Kelly, it was dedicated on October 9, 1985, the 45th anniversary of Lennon\'s birth. Its best-known feature is a black and white mosaic with the word "Imagine," a gift from the city of Naples, Italy.',
+    ].join("\n\n"),
+    sources: [
+      {
+        label: "Central Park Conservancy: Strawberry Fields",
+        url: "https://www.centralparknyc.org/locations/strawberry-fields",
+      },
+      {
+        label: "NYC Parks: Imagine (Strawberry Fields)",
+        url: "https://www.nycgovparks.org/parks/central-park/monuments/764",
+      },
+    ],
+    status: "open",
+    publicAccess: true,
+    verified: true,
+  },
 ];
