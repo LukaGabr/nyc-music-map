@@ -5,7 +5,8 @@
   min-height: 0;
   overflow-y: auto;
   margin: 0;
-  padding: 4px 8px 16px;
+  /* The last place can scroll clear of the iPhone home indicator. */
+  padding: 4px 8px calc(16px + env(safe-area-inset-bottom));
   list-style: none;
 }
 

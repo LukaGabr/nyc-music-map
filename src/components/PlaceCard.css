@@ -5,14 +5,16 @@
 .place-card {
   position: absolute;
   top: 16px;
-  right: 16px;
+  right: calc(16px + env(safe-area-inset-right));
   z-index: 10;
   /* Never wider than the map area minus its margins. */
   width: min(360px, calc(100% - 32px));
   /* Never taller than the map area; scroll inside the card if the content is long.
      Ends above MapLibre's attribution: 16px top gap, then the attribution's height
      plus the same 16px gap at the bottom. */
-  max-height: calc(100% - 16px - var(--map-attribution-height) - 16px);
+  max-height: calc(
+    100% - 16px - var(--map-attribution-height) - 16px - env(safe-area-inset-bottom)
+  );
   overflow-y: auto;
   /* No top padding: the sticky header carries it, so no strip of scrolled text can
      show above the header. */

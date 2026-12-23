@@ -7,6 +7,9 @@
   grid-template-rows: auto minmax(0, 1fr);
   /* dvh = the visible height on phones, excluding the browser's address bar. */
   height: 100dvh;
+  /* index.html lets the page reach the screen's edges (viewport-fit=cover). Keep it below
+     the clock; each part below keeps its own content clear of the other edges. */
+  padding-top: env(safe-area-inset-top);
 }
 
 .app-layout__main {

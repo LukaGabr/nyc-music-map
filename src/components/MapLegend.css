@@ -3,8 +3,8 @@
 
 .map-legend {
   position: absolute;
-  bottom: 16px;
-  left: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: calc(16px + env(safe-area-inset-left));
   /* Below MapLibre's buttons and attribution (z-index 2) and the details card (10):
      wherever they meet, those stay on top and the legend goes underneath. */
   z-index: 1;
@@ -14,7 +14,10 @@
   /* Stop before the card's column on the right (16px gap + 360px card + 16px space
      + this 16px left gap = 408px). The attribution sits in that column too.
      On a narrow map, keep at least 200px; the z-index above handles any overlap. */
-  max-width: max(200px, calc(100% - 408px));
+  max-width: max(
+    200px,
+    calc(100% - 408px - env(safe-area-inset-left) - env(safe-area-inset-right))
+  );
   padding: 8px 12px;
   list-style: none;
   background-color: var(--color-surface);

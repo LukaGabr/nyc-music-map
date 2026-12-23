@@ -60,7 +60,8 @@
 @media (max-width: 640px), (max-height: 500px) {
   .site-header {
     height: 56px;
-    padding: 0 16px;
+    /* Clear of the camera on a sideways phone. */
+    padding: 0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
   }
 
   .site-header__title {

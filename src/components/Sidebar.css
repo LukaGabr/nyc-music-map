@@ -115,6 +115,8 @@
 @media (max-width: 640px), (max-height: 500px) {
   .sidebar {
     border-right: none;
+    /* Clear of the camera on a sideways phone. */
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
 
   .sidebar__search {
