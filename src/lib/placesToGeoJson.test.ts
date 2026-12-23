@@ -48,7 +48,7 @@ describe("placesToGeoJson", () => {
     expect(feature.geometry.coordinates).toEqual([-73.9, 40.7]);
   });
 
-  it("copies the id and category into the feature properties, and nothing else", () => {
+  it("gives each feature an id, a category and whether it is selected, and nothing else", () => {
     // Arrange
     const place = createTestPlace({ id: "electric-lady", category: "studio" });
 
@@ -56,7 +56,25 @@ describe("placesToGeoJson", () => {
     const [feature] = placesToGeoJson([place]).features;
 
     // Assert: only what the map needs; the full place is looked up by id when clicked.
-    expect(feature.properties).toEqual({ id: "electric-lady", category: "studio" });
+    expect(feature.properties).toEqual({
+      id: "electric-lady",
+      category: "studio",
+      isSelected: false,
+    });
+  });
+
+  it("marks only the selected place as selected", () => {
+    // Arrange
+    const places = [createTestPlace({ id: "first" }), createTestPlace({ id: "second" })];
+
+    // Act
+    const featureCollection = placesToGeoJson(places, "second");
+
+    // Assert
+    expect(featureCollection.features.map((feature) => feature.properties.isSelected)).toEqual([
+      false,
+      true,
+    ]);
   });
 
   it("does not change the places it is given", () => {
