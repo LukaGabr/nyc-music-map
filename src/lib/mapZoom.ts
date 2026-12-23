@@ -13,3 +13,11 @@ export const CLOSE_UP_ZOOM = 15;
 export function zoomInIfFarOut(currentZoom: number): number {
   return currentZoom < FAR_OUT_ZOOM_THRESHOLD ? CLOSE_UP_ZOOM : currentZoom;
 }
+
+// The zoom to use when a cluster is clicked: where MapLibre says it splits, but never
+// zooming out, and never past CLOSE_UP_ZOOM, where every cluster has split. The limits
+// matter because MapLibre reads the splitting zoom from the cluster's id, without checking
+// that the cluster still exists: right after the places change, it can be any number.
+export function zoomToSplitCluster(currentZoom: number, clusterExpansionZoom: number): number {
+  return Math.max(currentZoom, Math.min(clusterExpansionZoom, CLOSE_UP_ZOOM));
+}

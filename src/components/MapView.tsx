@@ -7,6 +7,7 @@ import {
   type ExpressionSpecification,
   type FilterSpecification,
   type GeoJSONSource,
+  type MapGeoJSONFeature,
   type MapMouseEvent,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -23,8 +24,13 @@ import { doBoxesOverlap } from "../lib/boxOverlap";
 import { drawCircleImage } from "../lib/circleImage";
 import { withSourceAttribution } from "../lib/mapAttribution";
 import { isPitch3D } from "../lib/mapPitch";
-import { CLOSE_UP_ZOOM, FAR_OUT_ZOOM_THRESHOLD, zoomInIfFarOut } from "../lib/mapZoom";
-import { findNearestPin } from "../lib/nearestPin";
+import {
+  CLOSE_UP_ZOOM,
+  FAR_OUT_ZOOM_THRESHOLD,
+  zoomInIfFarOut,
+  zoomToSplitCluster,
+} from "../lib/mapZoom";
+import { findNearestTapTarget, type TapTarget } from "../lib/nearestTapTarget";
 import { NYC_BOUNDS } from "../lib/nycBounds";
 import { buildFogAroundShapes, buildNeighborhoodFog, chooseVisibleFog } from "../lib/mapFog";
 import { buildSelectedNeighborhoodsFilter } from "../lib/neighborhoodOutlineFilter";
@@ -148,9 +154,9 @@ const CITY_FOG_FADE_IN_DURATION = 400;
 // Names we give our source (the data) and layers (how the data is drawn).
 // From bottom to top: the base map's ground, roads and flat buildings, then the 3D
 // buildings, the fog (city or neighborhood, never both), the neighborhood outlines, the
-// base map's labels, and finally our layers in the order they are added: the two hit
-// areas (all pins, selected pin), then pins, then clusters, then the clusters' counts, then
-// the selected pin, then its badge (the count of the cluster it's in, if any).
+// base map's labels, and finally our layers in the order they are added: the three hit
+// areas (pins, clusters, selected pin), then pins, then clusters, then the clusters'
+// counts, then the selected pin, then its badge (the count of the cluster it's in, if any).
 const PLACES_SOURCE_ID = "places";
 // Only the selected place, in a source of its own without clustering, so its pin stays
 // visible while the place is also counted inside a cluster.
@@ -158,6 +164,7 @@ const SELECTED_PLACE_SOURCE_ID = "selected-place";
 // The selected pin's count badges, one per zoom level (see buildSelectedClusterBadges).
 const SELECTED_CLUSTER_BADGE_SOURCE_ID = "selected-cluster-badge";
 const PLACES_HIT_AREA_LAYER_ID = "places-hit-area";
+const PLACE_CLUSTERS_HIT_AREA_LAYER_ID = "places-clusters-hit-area";
 const SELECTED_PLACE_HIT_AREA_LAYER_ID = "places-selected-hit-area";
 const PLACES_LAYER_ID = "places-circles";
 const PLACE_CLUSTERS_LAYER_ID = "places-clusters";
@@ -232,14 +239,18 @@ const HIT_AREA_PAINT: CirclePaint = {
   "circle-color": "#000000",
   "circle-opacity": 0,
 };
-// Every layer a tap or hover on a pin is tested against.
-const PIN_HIT_AREA_LAYER_IDS = [PLACES_HIT_AREA_LAYER_ID, SELECTED_PLACE_HIT_AREA_LAYER_ID];
+// Every layer a tap or hover on a pin or cluster is tested against.
+const HIT_AREA_LAYER_IDS = [
+  PLACES_HIT_AREA_LAYER_ID,
+  PLACE_CLUSTERS_HIT_AREA_LAYER_ID,
+  SELECTED_PLACE_HIT_AREA_LAYER_ID,
+];
 
 // Used only if a feature somehow has a category with no color.
 const FALLBACK_PIN_COLOR = "#888888";
 
-// How long the "glide the selected pin to the middle" animation takes.
-const EASE_TO_SELECTED_PLACE_DURATION = 600;
+// How long the glide to a selected pin or a clicked cluster takes.
+const GLIDE_DURATION = 600;
 
 // The category list split into its first item and the rest (used by the color expression).
 const [firstCategory, ...otherCategories] = PLACE_CATEGORIES;
@@ -256,6 +267,22 @@ const CATEGORY_COLOR_EXPRESSION: CirclePaint["circle-color"] = [
   ...otherCategories.flatMap((category) => [category, CATEGORY_COLORS[category]]),
   FALLBACK_PIN_COLOR,
 ];
+
+// Turns a feature from one of the hit-area layers into the pin or cluster it stands for,
+// or null if it's neither (which shouldn't happen).
+function readTapTarget(map: MapLibreMap, feature: MapGeoJSONFeature): TapTarget | null {
+  if (feature.geometry.type !== "Point") return null;
+  const [longitude, latitude] = feature.geometry.coordinates;
+  const screenPosition = map.project([longitude, latitude]);
+  // MapLibre gives clusters (and only clusters) a "cluster_id".
+  const clusterId: unknown = feature.properties.cluster_id;
+  if (typeof clusterId === "number") {
+    return { kind: "cluster", clusterId, clusterCenter: [longitude, latitude], screenPosition };
+  }
+  const placeId: unknown = feature.properties.id;
+  if (typeof placeId === "string") return { kind: "place", placeId, screenPosition };
+  return null;
+}
 
 interface MapViewProps {
   places: Place[];
@@ -297,6 +324,24 @@ function MapView({
   const selectPlace = useEffectEvent((placeId: string | null) => {
     onSelectPlace(placeId);
   });
+
+  // Glides to a clicked cluster, zooming in until it splits. An Effect Event too, so it
+  // reads the latest covered area when MapLibre's answer arrives. Like Effect 4, it
+  // centers in the part of the map the card doesn't cover and respects reduced motion.
+  const glideToCluster = useEffectEvent(
+    (clusterCenter: [number, number], clusterExpansionZoom: number) => {
+      if (!map) return;
+      map.easeTo({
+        center: clusterCenter,
+        offset: offsetToVisibleAreaCenter(coveredArea),
+        zoom: zoomToSplitCluster(map.getZoom(), clusterExpansionZoom),
+        duration: GLIDE_DURATION,
+      });
+    },
+  );
+
+  // Cancels the clicked cluster we're still waiting on (see Effect 5), if any.
+  const pendingClusterClickRef = useRef<AbortController | null>(null);
 
   // Where turning 3D on should land: the selected pin, centered in the part of the map
   // the card doesn't cover, or null (nothing selected). A ref, kept up to date by the
@@ -537,7 +582,16 @@ function MapView({
         paint: HIT_AREA_PAINT,
       });
 
-      // Layer 2: the same for the selected pin, which layer 1 misses while the place is
+      // Layer 2: the same for clusters, except the one holding the selected place.
+      mapInstance.addLayer({
+        id: PLACE_CLUSTERS_HIT_AREA_LAYER_ID,
+        type: "circle",
+        source: PLACES_SOURCE_ID,
+        filter: IS_CLUSTER_WITHOUT_SELECTED_PLACE_FILTER,
+        paint: HIT_AREA_PAINT,
+      });
+
+      // Layer 3: the same for the selected pin, which layer 1 misses while the place is
       // inside a cluster.
       mapInstance.addLayer({
         id: SELECTED_PLACE_HIT_AREA_LAYER_ID,
@@ -546,7 +600,7 @@ function MapView({
         paint: HIT_AREA_PAINT,
       });
 
-      // Layer 3: the visible pins (single places only), colored by category.
+      // Layer 4: the visible pins (single places only), colored by category.
       mapInstance.addLayer({
         id: PLACES_LAYER_ID,
         type: "circle",
@@ -561,7 +615,7 @@ function MapView({
         },
       });
 
-      // Layer 4: clusters, except the one holding the selected place. Dark, so they don't
+      // Layer 5: clusters, except the one holding the selected place. Dark, so they don't
       // look like any category, and a little bigger than a pin at the same zoom.
       mapInstance.addLayer({
         id: PLACE_CLUSTERS_LAYER_ID,
@@ -576,7 +630,7 @@ function MapView({
         },
       });
 
-      // Layer 5: how many places each cluster holds.
+      // Layer 6: how many places each cluster holds.
       mapInstance.addLayer({
         id: PLACE_CLUSTER_COUNTS_LAYER_ID,
         type: "symbol",
@@ -592,7 +646,7 @@ function MapView({
         paint: { "text-color": COLOR_PAPER },
       });
 
-      // Layer 6: the selected pin again, bigger and with a dark ring, on top of
+      // Layer 7: the selected pin again, bigger and with a dark ring, on top of
       // the other pins and the clusters. Its source holds only the selected place.
       mapInstance.addLayer({
         id: SELECTED_PLACE_LAYER_ID,
@@ -606,7 +660,7 @@ function MapView({
         },
       });
 
-      // Layer 7: the count of the cluster the selected place is in, as a small badge on
+      // Layer 8: the count of the cluster the selected place is in, as a small badge on
       // the selected pin's top right edge. Symbols always face the screen, so the badge
       // stays at the top right when the map is rotated or tilted.
       mapInstance.addImage(
@@ -691,6 +745,8 @@ function MapView({
   // redraw, which is much cheaper than removing and re-adding them.
   useEffect(() => {
     if (!map) return;
+    // The clusters are about to change, so an answer about an old one no longer counts.
+    pendingClusterClickRef.current?.abort();
     const placeFeatures = placesToGeoJson(places, selectedPlaceId);
     map.getSource<GeoJSONSource>(PLACES_SOURCE_ID)?.setData(placeFeatures);
     map.getSource<GeoJSONSource>(SELECTED_CLUSTER_BADGE_SOURCE_ID)?.setData(
@@ -837,7 +893,7 @@ function MapView({
       center: selectedPlaceLngLat,
       offset: offsetToVisibleAreaCenter(coveredArea),
       zoom: zoomInIfFarOut(map.getZoom()),
-      duration: EASE_TO_SELECTED_PLACE_DURATION,
+      duration: GLIDE_DURATION,
     });
     lastGlidedToPlaceIdRef.current = selectedPlaceId;
   }, [map, places, selectedPlaceId, coveredArea]);
@@ -846,21 +902,45 @@ function MapView({
   useEffect(() => {
     if (!map) return;
 
-    // One handler for every click on the map: ask MapLibre which hit-area circles are
-    // under the click point. The nearest pin there gets selected (hit areas of close pins
-    // overlap, and MapLibre lists them by drawing order, not distance); nothing there
-    // clears the selection. (Separate "pin click" and "map click" handlers would both
-    // fire on a pin click.)
-    const handleMapClick = (event: MapMouseEvent) => {
-      const pinsUnderClick = map
-        .queryRenderedFeatures(event.point, { layers: PIN_HIT_AREA_LAYER_IDS })
-        .flatMap((feature) => {
-          const placeId: unknown = feature.properties.id;
-          if (feature.geometry.type !== "Point" || typeof placeId !== "string") return [];
-          const [longitude, latitude] = feature.geometry.coordinates;
-          return [{ placeId, screenPosition: map.project([longitude, latitude]) }];
+    // Ask MapLibre at which zoom the cluster splits, then glide there. It answers a moment
+    // later (its worker knows the clusters), so the answer is ignored if by then the user
+    // clicked something else, the clusters changed (Effect 2) or the map is gone.
+    const zoomIntoCluster = (clusterId: number, clusterCenter: [number, number]) => {
+      const abortController = new AbortController();
+      pendingClusterClickRef.current = abortController;
+      map
+        .getSource<GeoJSONSource>(PLACES_SOURCE_ID)
+        ?.getClusterExpansionZoom(clusterId)
+        .then((clusterExpansionZoom) => {
+          if (abortController.signal.aborted) return;
+          glideToCluster(clusterCenter, clusterExpansionZoom);
+        })
+        .catch((error: unknown) => {
+          // Cancelled: whatever went wrong no longer matters.
+          if (abortController.signal.aborted) return;
+          console.error("Couldn't zoom into the cluster.", error);
         });
-      selectPlace(findNearestPin(event.point, pinsUnderClick)?.placeId ?? null);
+    };
+
+    // One handler for every click on the map: ask MapLibre which hit-area circles are
+    // under the click point. The nearest one wins (hit areas overlap, and MapLibre lists
+    // them by drawing order, not distance): a pin gets selected, a cluster gets zoomed into
+    // and leaves the selection as it is. Nothing there clears the selection. (Separate "pin
+    // click" and "map click" handlers would both fire on a pin click.)
+    const handleMapClick = (event: MapMouseEvent) => {
+      // A new click replaces a cluster click that's still waiting for its answer.
+      pendingClusterClickRef.current?.abort();
+
+      const tapTargets = map
+        .queryRenderedFeatures(event.point, { layers: HIT_AREA_LAYER_IDS })
+        .map((feature) => readTapTarget(map, feature))
+        .filter((tapTarget) => tapTarget !== null);
+      const nearestTapTarget = findNearestTapTarget(event.point, tapTargets);
+      if (nearestTapTarget?.kind === "cluster") {
+        zoomIntoCluster(nearestTapTarget.clusterId, nearestTapTarget.clusterCenter);
+      } else {
+        selectPlace(nearestTapTarget?.placeId ?? null);
+      }
     };
     const showPointerCursor = () => {
       map.getCanvas().style.cursor = "pointer";
@@ -872,14 +952,15 @@ function MapView({
     // Each map.on(...) returns a subscription we can cancel later.
     const subscriptions = [
       map.on("click", handleMapClick),
-      map.on("mouseenter", PIN_HIT_AREA_LAYER_IDS, showPointerCursor),
-      map.on("mouseleave", PIN_HIT_AREA_LAYER_IDS, resetCursor),
+      map.on("mouseenter", HIT_AREA_LAYER_IDS, showPointerCursor),
+      map.on("mouseleave", HIT_AREA_LAYER_IDS, resetCursor),
     ];
 
     return () => {
       for (const subscription of subscriptions) {
         subscription.unsubscribe();
       }
+      pendingClusterClickRef.current?.abort();
       resetCursor();
     };
   }, [map]);
