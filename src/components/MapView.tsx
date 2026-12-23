@@ -819,10 +819,21 @@ function MapView({
 
   // Effect 3d: when the selected neighborhoods change, glide so they all fit on screen,
   // zooming out if needed. None selected: leave the map where it is.
+  // In a phone's list view the map is hidden and has no size, so wait until it's shown:
+  // MapLibre then fires "resize". Picking a place shows the map too, but Effect 4 glides
+  // after this, so the place wins. A newer change to the neighborhoods cancels the wait.
   useEffect(() => {
     if (!map) return;
     const bounds = findSelectedNeighborhoodsBounds(selectedNeighborhoods, neighborhoodBoundaries);
-    if (bounds) glideToBounds(bounds, MAP_MIN_ZOOM);
+    if (!bounds) return;
+    const glideOnceVisible = () => {
+      if (map.getContainer().clientWidth === 0) return;
+      resizeSubscription.unsubscribe();
+      glideToBounds(bounds, MAP_MIN_ZOOM);
+    };
+    const resizeSubscription = map.on("resize", glideOnceVisible);
+    glideOnceVisible();
+    return () => resizeSubscription.unsubscribe();
   }, [map, selectedNeighborhoods]);
 
   // Effect: keep the 3D button's landing spot in step with the selection and the card.
