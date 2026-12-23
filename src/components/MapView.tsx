@@ -251,6 +251,9 @@ const GLIDE_DURATION = 600;
 
 // Room to keep around a clicked cluster's pins, so none sits right at the edge.
 const CLUSTER_FIT_PADDING_PIXELS = 40;
+// The closest a cluster or badge click zooms in. One past where the last clusters split, so
+// even a click just before that point clearly moves the map and spreads the pins out.
+const CLUSTER_CLICK_MAX_ZOOM = CLOSE_UP_ZOOM + 1;
 
 // The category list split into its first item and the rest (used by the color expression).
 const [firstCategory, ...otherCategories] = PLACE_CATEGORIES;
@@ -338,7 +341,7 @@ function MapView({
     // It's undefined if the card leaves no room for the padding.
     const zoomThatFits = map.cameraForBounds(placeBounds, {
       bearing: map.getBearing(),
-      maxZoom: CLOSE_UP_ZOOM,
+      maxZoom: CLUSTER_CLICK_MAX_ZOOM,
       padding: {
         top: CLUSTER_FIT_PADDING_PIXELS,
         left: CLUSTER_FIT_PADDING_PIXELS,
