@@ -27,7 +27,7 @@
   height: 22px;
 }
 
-/* Map / List toggle: phones only. */
+/* Map / List toggle: phones only (upright, or sideways: a short screen). */
 .view-toggle {
   display: none;
   justify-self: end;
@@ -57,7 +57,7 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-height: 500px) {
   .site-header {
     height: 56px;
     padding: 0 16px;

@@ -62,3 +62,11 @@
     max-width: calc(100% - 52px);
   }
 }
+
+/* Too short for both the legend and the zoom buttons above it (e.g. a sideways phone with
+   Safari's bars showing). */
+@media (max-height: 350px) {
+  .map-legend {
+    display: none;
+  }
+}

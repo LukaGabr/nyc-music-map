@@ -23,8 +23,9 @@
   overflow: hidden;
 }
 
-/* Phones: one panel at a time, chosen with the Map / List toggle in the navbar. */
-@media (max-width: 640px) {
+/* Phones, upright or sideways (a short screen): one panel at a time, chosen with the
+   Map / List toggle in the navbar. */
+@media (max-width: 640px), (max-height: 500px) {
   .app-layout__main {
     grid-template-columns: minmax(0, 1fr);
   }
