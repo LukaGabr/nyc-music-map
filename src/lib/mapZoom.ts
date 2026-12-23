@@ -4,6 +4,8 @@
 export const FAR_OUT_ZOOM_THRESHOLD = 14;
 
 // Close enough to read the streets around a pin; 3D buildings are fully faded in.
+// Also where pins stop being merged into clusters (see MapView). Keep it a whole number:
+// clustering only works in whole zoom levels.
 export const CLOSE_UP_ZOOM = 15;
 
 // The zoom to use when we focus on something: from far out, zoom in to CLOSE_UP_ZOOM;

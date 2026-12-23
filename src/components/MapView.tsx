@@ -4,6 +4,7 @@ import {
   MapLibreMap,
   setWorkerUrl,
   type AddLayerObject,
+  type FilterSpecification,
   type GeoJSONSource,
   type MapMouseEvent,
 } from "maplibre-gl";
@@ -28,6 +29,8 @@ import { placesToGeoJson } from "../lib/placesToGeoJson";
 import {
   BUILDING_COLOR,
   CATEGORY_COLORS,
+  COLOR_INK,
+  COLOR_PAPER,
   MAP_FOG_COLOR,
   MAP_FOG_OPACITY,
   NEIGHBORHOOD_OUTLINE_COLOR,
@@ -142,11 +145,28 @@ const CITY_FOG_FADE_IN_DURATION = 400;
 // From bottom to top: the base map's ground, roads and flat buildings, then the 3D
 // buildings, the fog (city or neighborhood, never both), the neighborhood outlines, the
 // base map's labels, and finally our layers in the order they are added: hit area, then
-// pins, then the selected pin.
+// pins, then clusters, then the clusters' counts, then the selected pin.
 const PLACES_SOURCE_ID = "places";
 const PLACES_HIT_AREA_LAYER_ID = "places-hit-area";
 const PLACES_LAYER_ID = "places-circles";
+const PLACE_CLUSTERS_LAYER_ID = "places-clusters";
+const PLACE_CLUSTER_COUNTS_LAYER_ID = "places-cluster-counts";
 const SELECTED_PLACE_LAYER_ID = "places-selected";
+
+// Clustering: when zoomed out, pins that would crowd each other are merged into one dark
+// circle with a count. MapLibre does the grouping, and redoes it when the places change.
+// How close (in pixels) pins must be to merge: about the size of two pins side by side.
+const CLUSTER_RADIUS_PIXELS = 30;
+// The last whole zoom level that still merges pins. One below the close-up zoom, so from
+// CLOSE_UP_ZOOM up every place has its own pin.
+const CLUSTER_MAX_ZOOM = CLOSE_UP_ZOOM - 1;
+// Must be a font the base map's style provides (Noto Sans Regular, Italic or Bold).
+const CLUSTER_COUNT_FONT = ["Noto Sans Bold"];
+const CLUSTER_COUNT_TEXT_SIZE = 11;
+
+// MapLibre gives clusters (and only clusters) a "point_count" property.
+const IS_CLUSTER_FILTER: FilterSpecification = ["has", "point_count"];
+const IS_SINGLE_PLACE_FILTER: FilterSpecification = ["!", ["has", "point_count"]];
 
 // Radius of the invisible tap target. 22px radius ≈ 44px across, the commonly
 // recommended minimum size for something you tap with a finger.
@@ -430,14 +450,19 @@ function MapView({
         type: "geojson",
         // Start empty; Effect 2 fills in the real places.
         data: placesToGeoJson([]),
+        cluster: true,
+        clusterRadius: CLUSTER_RADIUS_PIXELS,
+        clusterMaxZoom: CLUSTER_MAX_ZOOM,
       });
 
-      // Layer 1: a big invisible circle under each pin. It draws nothing (opacity 0),
-      // but clicks and hovers are tested against it, so pins are easy to tap.
+      // Layer 1: a big invisible circle under each pin (not under clusters). It draws
+      // nothing (opacity 0), but clicks and hovers are tested against it, so pins are
+      // easy to tap.
       mapInstance.addLayer({
         id: PLACES_HIT_AREA_LAYER_ID,
         type: "circle",
         source: PLACES_SOURCE_ID,
+        filter: IS_SINGLE_PLACE_FILTER,
         paint: {
           "circle-radius": HIT_AREA_RADIUS,
           "circle-color": "#000000",
@@ -445,11 +470,12 @@ function MapView({
         },
       });
 
-      // Layer 2: the visible pins, colored by category.
+      // Layer 2: the visible pins (single places only), colored by category.
       mapInstance.addLayer({
         id: PLACES_LAYER_ID,
         type: "circle",
         source: PLACES_SOURCE_ID,
+        filter: IS_SINGLE_PLACE_FILTER,
         paint: {
           "circle-color": CATEGORY_COLOR_EXPRESSION,
           // Smaller pins when zoomed out, bigger when zoomed in.
@@ -459,7 +485,38 @@ function MapView({
         },
       });
 
-      // Layer 3: the selected pin again, bigger and with a dark ring, drawn on top of
+      // Layer 3: clusters. Dark, so they don't look like any category, and a little
+      // bigger than a pin at the same zoom.
+      mapInstance.addLayer({
+        id: PLACE_CLUSTERS_LAYER_ID,
+        type: "circle",
+        source: PLACES_SOURCE_ID,
+        filter: IS_CLUSTER_FILTER,
+        paint: {
+          "circle-color": COLOR_INK,
+          "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 9, 15, 12],
+          "circle-stroke-color": PIN_OUTLINE_COLOR,
+          "circle-stroke-width": 2,
+        },
+      });
+
+      // Layer 4: how many places each cluster holds.
+      mapInstance.addLayer({
+        id: PLACE_CLUSTER_COUNTS_LAYER_ID,
+        type: "symbol",
+        source: PLACES_SOURCE_ID,
+        filter: IS_CLUSTER_FILTER,
+        layout: {
+          "text-field": ["get", "point_count_abbreviated"],
+          "text-font": CLUSTER_COUNT_FONT,
+          "text-size": CLUSTER_COUNT_TEXT_SIZE,
+          // Always show the count: MapLibre normally hides text that touches other text.
+          "text-allow-overlap": true,
+        },
+        paint: { "text-color": COLOR_PAPER },
+      });
+
+      // Layer 5: the selected pin again, bigger and with a dark ring, drawn on top of
       // everything. Its filter decides which single place it shows (none at first).
       mapInstance.addLayer({
         id: SELECTED_PLACE_LAYER_ID,
