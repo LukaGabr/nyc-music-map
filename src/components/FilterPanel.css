@@ -1,5 +1,5 @@
-/* Filter panel: over the top left of the map, on big screens only (Sidebar.css hides the
-   sidebar's filters under the same condition). Same look as the map legend.
+/* Filter panel: over the top left of the map, on big screens only (App.css hides the
+   sidebar under the same condition). Same look as the map legend.
    No z-index, on purpose: the details card (10) covers the panel where they meet, but the
    panel's open menus (20) still show above the card and everything else on the map. */
 .filter-panel {

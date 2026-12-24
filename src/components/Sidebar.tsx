@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode, type Ref, type RefObject } from "react";
+import { useId, type ReactNode, type Ref, type RefObject } from "react";
 import type { Place } from "../types/place";
 import PlaceList from "./PlaceList";
 import SearchBox from "./SearchBox";
@@ -10,14 +10,14 @@ interface SidebarProps {
   onSelectPlace: (placeId: string) => void;
   searchQuery: string;
   onSearchQueryChange: (searchQuery: string) => void;
-  headerSearchInputRef: RefObject<HTMLInputElement | null>;
+  searchInputRef: RefObject<HTMLInputElement | null>;
   filterDropdowns: ReactNode;
   decadeRangeSlider: ReactNode;
   placeCountRow: ReactNode;
   // The group around the filters, so "Clear filters" can move the focus here.
   filtersRef: Ref<HTMLDivElement>;
-  someFilterIsActive: boolean;
-  onClearFilters: () => void;
+  // Shown instead of the list when there are no places.
+  noPlacesMessage: ReactNode;
 }
 
 function Sidebar({
@@ -26,36 +26,14 @@ function Sidebar({
   onSelectPlace,
   searchQuery,
   onSearchQueryChange,
-  headerSearchInputRef,
+  searchInputRef,
   filterDropdowns,
   decadeRangeSlider,
   placeCountRow,
   filtersRef,
-  someFilterIsActive,
-  onClearFilters,
+  noPlacesMessage,
 }: SidebarProps) {
   const titleId = useId();
-  const searchInputRef = useRef<HTMLInputElement>(null);
-
-  // The empty message names what's hiding the places: the search text, the filters,
-  // or both. (Without this, a filter with no matches would read: No places match "".)
-  const trimmedSearchQuery = searchQuery.trim();
-  const emptyMessage =
-    trimmedSearchQuery === ""
-      ? "No places match the selected filters."
-      : `No places match “${trimmedSearchQuery}”${
-          someFilterIsActive ? " in the selected filters" : ""
-        }.`;
-  const searchHasText = searchQuery !== "";
-  const noPlacesMatch = places.length === 0;
-
-  // Same as the search box's ✕: empty the text and put focus back in the input. Only one of
-  // the two search boxes is visible, and focusing a hidden input does nothing.
-  const clearSearchAndMoveFocus = () => {
-    onSearchQueryChange("");
-    searchInputRef.current?.focus();
-    headerSearchInputRef.current?.focus();
-  };
 
   return (
     <section className="sidebar" aria-labelledby={titleId}>
@@ -88,28 +66,8 @@ function Sidebar({
 
       {placeCountRow}
 
-      {noPlacesMatch ? (
-        <div className="sidebar__empty-state">
-          <p className="sidebar__empty-message">{emptyMessage}</p>
-          {(searchHasText || someFilterIsActive) && (
-            <div className="sidebar__empty-actions">
-              {searchHasText && (
-                <button
-                  type="button"
-                  className="sidebar__action-button"
-                  onClick={clearSearchAndMoveFocus}
-                >
-                  Clear search
-                </button>
-              )}
-              {someFilterIsActive && (
-                <button type="button" className="sidebar__action-button" onClick={onClearFilters}>
-                  Clear filters
-                </button>
-              )}
-            </div>
-          )}
-        </div>
+      {places.length === 0 ? (
+        noPlacesMessage
       ) : (
         <PlaceList
           places={places}

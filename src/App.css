@@ -1,4 +1,4 @@
-/* Page layout: navbar on top; below it, the sidebar on the left and the map on the right. */
+/* Page layout: navbar on top, the rest below it. */
 
 .app-layout {
   display: grid;
@@ -14,7 +14,7 @@
 
 .app-layout__main {
   display: grid;
-  grid-template-columns: 380px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -26,24 +26,14 @@
   overflow: hidden;
 }
 
-/* Phones, upright or sideways (a short screen), upright tablets and narrow windows: one
-   panel at a time, chosen with the Map / List toggle in the navbar. */
-@media (max-width: 900px), (max-height: 500px) {
-  .app-layout__main {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .app-layout[data-mobile-view="map"] .sidebar {
-    display: none;
-  }
-
-  .app-layout[data-mobile-view="list"] .map-area {
-    display: none;
-  }
+/* Phones, tablets held upright and narrow windows: one panel at a time, chosen with the
+   Map / List toggle in the navbar. */
+.app-layout[data-mobile-view="map"] .sidebar,
+.app-layout[data-mobile-view="list"] .map-area {
+  display: none;
 }
 
-/* Decade bar: the decade slider and the place count, under the map on big screens only
-   (Sidebar.css hides the sidebar's under the same condition). */
+/* Decade bar: the decade slider and the place count, under the map on big screens only. */
 .decade-bar {
   display: none;
   gap: 24px;
@@ -52,15 +42,20 @@
   border-top: 1px solid var(--color-line);
 }
 
+/* Big screens: the map, the decade bar and the place strip, always all three, and no
+   sidebar. */
 @media (min-width: 901px) and (min-height: 501px) {
-  /* Two rows: the map and the bar. The sidebar stays beside both. */
   .app-layout__main {
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
   }
-  .sidebar {
-    grid-row: 1 / 3;
+  .app-layout[data-mobile-view] .sidebar {
+    display: none;
   }
-  .decade-bar {
+  .app-layout[data-mobile-view] .map-area {
+    display: block;
+  }
+  .decade-bar,
+  .place-strip {
     display: flex;
   }
 }

@@ -1,0 +1,128 @@
+/* Place strip: one row of places under the decade bar, on big screens only (App.css shows it
+   there instead of the sidebar). */
+.place-strip {
+  display: none;
+  align-items: center;
+  /* Clear of a tablet's home indicator. */
+  height: calc(76px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-line);
+}
+
+/* The arrows have their own space beside the list, so they never cover a place. */
+.place-strip__arrow {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 44px;
+  margin: 0 4px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.place-strip__arrow:hover {
+  background-color: var(--color-hover);
+}
+/* Nothing more on this side. Stays visible while it has the keyboard focus, so the focus
+   doesn't vanish when an arrow reaches the end. */
+.place-strip__arrow[aria-disabled="true"]:not(:focus-visible) {
+  visibility: hidden;
+}
+
+.place-strip__list {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  /* Scrolling past the end doesn't scroll the page or go back in the browser's history. */
+  overscroll-behavior-x: contain;
+  /* The arrows show that there is more. */
+  scrollbar-width: none;
+  list-style: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .place-strip__list {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Six fit on a wide window. min-width: 0 lets long texts be cut instead of widening it. */
+.place-strip__item {
+  flex: 0 0 max(196px, 100% / 6);
+  min-width: 0;
+}
+
+.place-strip__button {
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--color-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.place-strip__button:hover {
+  background-color: var(--color-hover);
+}
+.place-strip__button[aria-current="true"] {
+  background-color: var(--color-highlight);
+}
+.place-strip__arrow:focus-visible,
+.place-strip__button:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+}
+
+/* Long texts end in "…". */
+.place-strip__name,
+.place-strip__meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place-strip__name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.place-strip__meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-ink-muted);
+}
+.place-strip__dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+}
+
+/* The message and its buttons in one row, so the strip keeps its height. */
+.place-strip .sidebar__empty-state {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 0 16px;
+}
+.place-strip .sidebar__empty-message {
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place-strip .sidebar__empty-actions {
+  flex-shrink: 0;
+  padding: 0;
+}

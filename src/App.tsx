@@ -6,7 +6,9 @@ import GenreFilter from "./components/GenreFilter";
 import MapLegend from "./components/MapLegend";
 import MapView from "./components/MapView";
 import NeighborhoodFilter from "./components/NeighborhoodFilter";
+import NoPlacesMessage from "./components/NoPlacesMessage";
 import PlaceCard from "./components/PlaceCard";
+import PlaceStrip from "./components/PlaceStrip";
 import SearchBox from "./components/SearchBox";
 import Sidebar from "./components/Sidebar";
 import SiteHeader, { type MobileView } from "./components/SiteHeader";
@@ -94,7 +96,8 @@ function App() {
   // The map legend, so MapView can fade it out while the map credits cover it.
   const mapLegendRef = useRef<HTMLUListElement>(null);
 
-  // The header's search input, so the sidebar's "Clear search" can put the cursor in it.
+  // Both search inputs, so "Clear search" can put the cursor in the visible one.
+  const sidebarSearchInputRef = useRef<HTMLInputElement>(null);
   const headerSearchInputRef = useRef<HTMLInputElement>(null);
 
   // Both sets of filters, so "Clear filters" can move the focus to the visible one.
@@ -129,6 +132,14 @@ function App() {
     clearSelectionIfHidden(
       filterPlaces(places, { ...currentFilters, searchQuery: nextSearchQuery }),
     );
+  };
+
+  // Same as the search box's ✕: empty the text and put the focus back in the input. Focusing
+  // the hidden input does nothing.
+  const clearSearch = () => {
+    changeSearchQuery("");
+    sidebarSearchInputRef.current?.focus();
+    headerSearchInputRef.current?.focus();
   };
 
   const changeSelectedCategories = (nextSelectedCategories: PlaceCategory[]) => {
@@ -181,14 +192,14 @@ function App() {
     filterPanelDropdownsRef.current?.focus();
   };
 
-  // Choosing a place in the list also switches a phone to the map, so the card and the
-  // glide to the pin are visible. On desktop the map is always visible; no effect there.
+  // Choosing a place in the list or the strip also switches a phone to the map, so the card
+  // and the glide to the pin are visible. On desktop the map is always visible; no effect there.
   const selectPlaceFromList = (placeId: string) => {
     setSelectedPlaceId(placeId);
     setMobileView("map");
   };
 
-  // These three are shown twice: over and under the map (big screens) and in the sidebar (all
+  // These four are shown twice: over and under the map (big screens) and in the sidebar (all
   // other screens). Each pair shares the values above; CSS hides whichever isn't used.
   const filterDropdowns = (
     <>
@@ -225,12 +236,20 @@ function App() {
       )}
     </div>
   );
+  const noPlacesMessage = (
+    <NoPlacesMessage
+      searchQuery={searchQuery}
+      someFilterIsActive={someFilterIsActive}
+      onClearSearch={clearSearch}
+      onClearFilters={clearAllFilters}
+    />
+  );
 
   return (
     <div className="app-layout" data-mobile-view={mobileView}>
       <SiteHeader mobileView={mobileView} onMobileViewChange={setMobileView}>
         {/* Big screens only. The sidebar has one for all other screens, with the same text;
-            CSS hides whichever isn't used (see SiteHeader.css and Sidebar.css). */}
+            CSS hides whichever isn't used (see SiteHeader.css and App.css). */}
         <SearchBox
           query={searchQuery}
           onQueryChange={changeSearchQuery}
@@ -245,13 +264,12 @@ function App() {
           onSelectPlace={selectPlaceFromList}
           searchQuery={searchQuery}
           onSearchQueryChange={changeSearchQuery}
-          headerSearchInputRef={headerSearchInputRef}
+          searchInputRef={sidebarSearchInputRef}
           filterDropdowns={filterDropdowns}
           decadeRangeSlider={decadeRangeSlider}
           placeCountRow={placeCountRow}
           filtersRef={sidebarFiltersRef}
-          someFilterIsActive={someFilterIsActive}
-          onClearFilters={clearAllFilters}
+          noPlacesMessage={noPlacesMessage}
         />
 
         <section className="map-area" aria-label="Map">
@@ -286,6 +304,13 @@ function App() {
           {decadeRangeSlider}
           {placeCountRow}
         </div>
+
+        <PlaceStrip
+          places={filteredPlaces}
+          selectedPlaceId={visibleSelectedPlaceId}
+          onSelectPlace={selectPlaceFromList}
+          noPlacesMessage={noPlacesMessage}
+        />
       </main>
     </div>
   );

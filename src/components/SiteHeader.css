@@ -74,7 +74,7 @@
 }
 
 /* Big screens: the search box sits in the middle of the header instead of in the sidebar
-   (Sidebar.css hides that one under the same condition). */
+   (App.css hides the sidebar under the same condition). */
 .site-header .search-box {
   display: none;
 }
