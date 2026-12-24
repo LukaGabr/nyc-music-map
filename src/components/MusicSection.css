@@ -1,0 +1,45 @@
+/* The song or album in the details card: the drawing on the left, the text on the right. */
+.music-section {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.music-section__title {
+  margin-top: 4px;
+  font-weight: 700;
+  line-height: 1.25;
+  /* Long titles wrap into lines of about the same length. */
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.music-section__artist {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.music-section__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.music-section__links a {
+  position: relative;
+  color: var(--color-ink);
+  text-underline-offset: 2px;
+}
+.music-section__links a:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+/* A bigger area to tap (about 45px tall) than the text itself. */
+.music-section__links a::after {
+  content: "";
+  position: absolute;
+  inset: -14px -8px;
+}

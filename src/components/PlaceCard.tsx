@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useEffectEvent, useId, useRef } from "react";
 import { measureCoveredArea, type CoveredArea } from "../lib/coveredArea";
+import { NEW_TAB_LINK_PROPS } from "../lib/newTabLinkProps";
 import {
   formatArtists,
   formatDecadeSpan,
@@ -8,6 +9,7 @@ import {
   splitStoryIntoParagraphs,
 } from "../lib/placeFormatting";
 import { CATEGORY_LABELS, type Place } from "../types/place";
+import MusicSection from "./MusicSection";
 import "./PlaceCard.css";
 
 interface PlaceCardProps {
@@ -17,10 +19,6 @@ interface PlaceCardProps {
   // and with null when the card goes away.
   onCoveredAreaChange: (coveredArea: CoveredArea | null) => void;
 }
-
-// Links that open in a new tab. "noopener" stops the new page from controlling this one
-// through window.opener; "noreferrer" also hides which page the visitor came from.
-const NEW_TAB_LINK_PROPS = { target: "_blank", rel: "noopener noreferrer" } as const;
 
 function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
   const cardRef = useRef<HTMLElement>(null);
@@ -132,6 +130,8 @@ function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
       {metaParts.length > 0 && <p className="place-card__meta">{metaParts.join(" · ")}</p>}
 
       <p className="place-card__teaser">{place.shortDescription}</p>
+
+      {place.music && <MusicSection music={place.music} />}
 
       {storyParagraphs.length > 0 && (
         <div className="place-card__story">
