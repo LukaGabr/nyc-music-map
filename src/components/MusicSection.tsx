@@ -32,7 +32,14 @@ function MusicSection({ music }: { music: Music }) {
               fill="var(--color-surface)"
               fillOpacity="0.2"
             />
-            <circle cx="62" cy="36" r="14" fill="var(--color-accent)" />
+            {/* The light ring makes dark labels stand out on the black record. */}
+            <circle
+              cx="62"
+              cy="36"
+              r="14"
+              fill="var(--category-color)"
+              stroke="var(--color-surface)"
+            />
             <circle cx="62" cy="36" r="1.8" fill="var(--color-surface)" />
           </g>
         </g>

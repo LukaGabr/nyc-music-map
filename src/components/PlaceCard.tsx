@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useEffectEvent, useId, useRef } from "react";
+import { Fragment, useEffect, useEffectEvent, useId, useRef, type CSSProperties } from "react";
 import { measureCoveredArea, type CoveredArea } from "../lib/coveredArea";
 import { NEW_TAB_LINK_PROPS } from "../lib/newTabLinkProps";
 import {
@@ -8,6 +8,7 @@ import {
   formatStreetAddress,
   splitStoryIntoParagraphs,
 } from "../lib/placeFormatting";
+import { CATEGORY_COLORS } from "../theme";
 import { CATEGORY_LABELS, type Place } from "../types/place";
 import MusicSection from "./MusicSection";
 import "./PlaceCard.css";
@@ -104,7 +105,15 @@ function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
   const storyParagraphs = splitStoryIntoParagraphs(place.story);
 
   return (
-    <aside ref={cardRef} className="place-card" aria-labelledby={headingId} tabIndex={-1}>
+    <aside
+      ref={cardRef}
+      className="place-card"
+      aria-labelledby={headingId}
+      tabIndex={-1}
+      // The pin's color, for the category text, "Listen" and the record's label. React's style
+      // type doesn't know CSS variables, hence the "as".
+      style={{ "--category-color": CATEGORY_COLORS[place.category] } as CSSProperties}
+    >
       {/* Sticks to the top of the card while the story scrolls under it, so the name and
           the ✕ stay visible. (A <header> inside <aside> is not a page-level landmark.) */}
       <header className="place-card__header">

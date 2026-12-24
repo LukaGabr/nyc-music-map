@@ -79,7 +79,7 @@
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--category-color);
 }
 
 .place-card__close-button {
