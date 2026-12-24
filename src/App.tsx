@@ -273,6 +273,7 @@ function App() {
         />
 
         <section className="map-area" aria-label="Map">
+          <FilterPanel dropdownsRef={filterPanelDropdownsRef}>{filterDropdowns}</FilterPanel>
           {/* A state setter never changes between renders, so it's a stable callback. */}
           <MapView
             places={filteredPlaces}
@@ -283,7 +284,6 @@ function App() {
             legendRef={mapLegendRef}
           />
           <MapLegend ref={mapLegendRef} />
-          <FilterPanel dropdownsRef={filterPanelDropdownsRef}>{filterDropdowns}</FilterPanel>
           {/* key: a different place gives a fresh card, so focus moves into it again
               and its scroll position starts at the top. */}
           {selectedPlace && (
