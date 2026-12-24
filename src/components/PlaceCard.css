@@ -149,33 +149,6 @@
   color: var(--color-ink);
 }
 
-.place-card__actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.place-card__listen-button {
-  display: inline-flex;
-  flex: 0 1 50%;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 16px;
-  border: 1px solid var(--color-line);
-  border-radius: 4px;
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-ink);
-  text-decoration: none;
-}
-.place-card__listen-button:hover {
-  background-color: var(--color-paper);
-}
-.place-card__listen-button:focus-visible {
-  outline: 2px solid var(--color-ink);
-  outline-offset: 2px;
-}
-
 /* Narrow screens: full-width sheet attached to the bottom edge. Between 641px and 900px
    wide, only if taller than 500px: sideways phones keep the card on the side. */
 @media (max-width: 640px), (max-width: 900px) and (min-height: 501px) {

@@ -148,6 +148,18 @@ export interface Source {
   url: string;
 }
 
+// A song or album connected to a place, with a link to listen to it on each service.
+export interface Music {
+  // Name of the song or album (e.g. "Physical Graffiti").
+  title: string;
+  // Musician or band who made it (e.g. "Led Zeppelin").
+  artist: string;
+  // Link to it on Spotify.
+  spotifyUrl: string;
+  // Link to it on Apple Music.
+  appleMusicUrl: string;
+}
+
 export interface Place {
   // Unique, stable identifier for this place (e.g. "cbgb").
   id: string;
@@ -184,8 +196,8 @@ export interface Place {
   status: PlaceStatus;
   // Whether the public can visit inside (e.g. a working studio is open but not public).
   publicAccess?: boolean;
-  // Optional link to listen to a related work (e.g. Spotify or YouTube).
-  musicLink?: string;
+  // Optional song or album to listen to.
+  music?: Music;
   // Whether the facts in this entry have been checked against the sources.
   verified: boolean;
 }

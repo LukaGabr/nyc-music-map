@@ -109,9 +109,14 @@ describe("places data", () => {
       }
     });
 
-    it("uses an https music link, if it has one", () => {
-      if (place.musicLink === undefined) return;
-      expect(isHttpsUrl(place.musicLink), `music link "${place.musicLink}"`).toBe(true);
+    // An origin is the "https://" and the website's name together, so this also catches
+    // swapped links.
+    it("gives its music a title, an artist and the right links, if it has music", () => {
+      if (place.music === undefined) return;
+      expect(place.music.title.trim()).not.toBe("");
+      expect(place.music.artist.trim()).not.toBe("");
+      expect(new URL(place.music.spotifyUrl).origin).toBe("https://open.spotify.com");
+      expect(new URL(place.music.appleMusicUrl).origin).toBe("https://music.apple.com");
     });
 
     it("only uses allowed category, status and borough values", () => {

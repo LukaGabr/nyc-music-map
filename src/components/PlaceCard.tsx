@@ -158,18 +158,6 @@ function PlaceCard({ place, onClose, onCoveredAreaChange }: PlaceCardProps) {
           <span aria-hidden="true">↗</span>
         </p>
       )}
-
-      {place.musicLink && (
-        <div className="place-card__actions">
-          <a className="place-card__listen-button" href={place.musicLink} {...NEW_TAB_LINK_PROPS}>
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-              <path d="M7 4.5v15l12-7.5z" fill="currentColor" />
-            </svg>
-            Listen
-            <span className="visually-hidden"> (opens in a new tab)</span>
-          </a>
-        </div>
-      )}
     </aside>
   );
 }
