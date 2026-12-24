@@ -53,6 +53,8 @@
   }
   .app-layout[data-mobile-view] .map-area {
     display: block;
+    /* Lets the filter menus measure the map's height (cqh, see FilterPanel.css). */
+    container-type: size;
   }
   .decade-bar,
   .place-strip {

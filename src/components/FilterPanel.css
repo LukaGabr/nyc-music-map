@@ -69,7 +69,14 @@
   white-space: nowrap;
 }
 
-/* Open menus. Category: from its own button to the end of Genre. */
+/* Open menus end 8px above the bottom of the map; longer lists scroll inside them. 100cqh is
+   the map's height, and a menu starts 118px below the map's top. */
+.filter-panel .filter-dropdown__popover {
+  max-height: min(320px, 100cqh - 126px);
+  /* Tab scrolls the whole row into view, not just its checkbox. */
+  scroll-padding: 12px;
+}
+/* Category: from its own button to the end of Genre. */
 .filter-panel .filter-dropdown:nth-child(1) .filter-dropdown__popover {
   grid-column: 1 / 3;
 }
