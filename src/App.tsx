@@ -222,15 +222,15 @@ function App() {
     />
   );
   const placeCountRow = (
-    <div className="sidebar__count-row">
+    <div className="place-count-row">
       {/* aria-live: screen readers announce the new count as the search or filters change it
           (only the visible one: a hidden one is never announced). */}
-      <p className="sidebar__count" aria-live="polite">
+      <p className="place-count-row__count" aria-live="polite">
         {formatPlaceCount(filteredPlaces.length)}
       </p>
       {/* Hidden while nothing matches: the empty message offers its own Clear filters. */}
       {someFilterIsActive && filteredPlaces.length > 0 && (
-        <button type="button" className="sidebar__text-button" onClick={clearAllFilters}>
+        <button type="button" className="place-count-row__clear-button" onClick={clearAllFilters}>
           Clear filters
         </button>
       )}

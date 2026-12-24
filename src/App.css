@@ -33,6 +33,49 @@
   display: none;
 }
 
+/* The place count, in the sidebar and in the decade bar (which changes the layout, see below).
+   The count on the left, "Clear filters" (when shown) on the right; the row is always
+   there, so the button appearing never moves the list. */
+.place-count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 16px;
+  padding: 16px 0 8px;
+  border-top: 1px solid var(--color-line);
+}
+
+/* A quiet, underlined text button ("Clear filters" in the count row). Negative margins
+   give it a bigger tap area without moving the text. */
+.place-count-row__clear-button {
+  margin: -6px -4px;
+  padding: 6px 4px;
+  border: none;
+  background: none;
+  color: var(--color-ink-muted);
+  font-family: var(--font-body);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.place-count-row__clear-button:hover {
+  color: var(--color-ink);
+}
+.place-count-row__clear-button:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.place-count-row__count {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-muted);
+}
+
 /* Decade bar: the decade slider and the place count, under the map on big screens only. */
 .decade-bar {
   display: none;
@@ -81,7 +124,7 @@
 }
 
 /* The count, with "Clear filters" under it. */
-.decade-bar .sidebar__count-row {
+.decade-bar .place-count-row {
   flex-direction: column;
   align-items: flex-end;
   justify-content: flex-start;

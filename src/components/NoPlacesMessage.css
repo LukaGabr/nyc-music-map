@@ -1,0 +1,35 @@
+/* The message when no places match, in the sidebar and in the place strip (PlaceStrip.css puts
+   it in one row there). */
+.no-places-message__text {
+  padding: 16px 16px 12px;
+  font-size: 14px;
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
+
+.no-places-message__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+/* Small outlined buttons, matching the filter dropdown's trigger. */
+.no-places-message__button {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  cursor: pointer;
+}
+.no-places-message__button:hover {
+  background-color: var(--color-hover);
+}
+.no-places-message__button:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}

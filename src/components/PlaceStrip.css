@@ -109,20 +109,20 @@
 }
 
 /* The message and its buttons in one row, so the strip keeps its height. */
-.place-strip .sidebar__empty-state {
+.place-strip .no-places-message {
   display: flex;
   align-items: center;
   gap: 16px;
   min-width: 0;
   padding: 0 16px;
 }
-.place-strip .sidebar__empty-message {
+.place-strip .no-places-message__text {
   padding: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.place-strip .sidebar__empty-actions {
+.place-strip .no-places-message__buttons {
   flex-shrink: 0;
   padding: 0;
 }

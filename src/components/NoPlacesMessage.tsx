@@ -1,3 +1,5 @@
+import "./NoPlacesMessage.css";
+
 interface NoPlacesMessageProps {
   searchQuery: string;
   someFilterIsActive: boolean;
@@ -24,17 +26,17 @@ function NoPlacesMessage({
   const searchHasText = searchQuery !== "";
 
   return (
-    <div className="sidebar__empty-state">
-      <p className="sidebar__empty-message">{message}</p>
+    <div className="no-places-message">
+      <p className="no-places-message__text">{message}</p>
       {(searchHasText || someFilterIsActive) && (
-        <div className="sidebar__empty-actions">
+        <div className="no-places-message__buttons">
           {searchHasText && (
-            <button type="button" className="sidebar__action-button" onClick={onClearSearch}>
+            <button type="button" className="no-places-message__button" onClick={onClearSearch}>
               Clear search
             </button>
           )}
           {someFilterIsActive && (
-            <button type="button" className="sidebar__action-button" onClick={onClearFilters}>
+            <button type="button" className="no-places-message__button" onClick={onClearFilters}>
               Clear filters
             </button>
           )}
