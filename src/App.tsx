@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import CategoryFilter from "./components/CategoryFilter";
+import DecadeRangeSlider from "./components/DecadeRangeSlider";
 import FilterPanel from "./components/FilterPanel";
 import GenreFilter from "./components/GenreFilter";
 import MapLegend from "./components/MapLegend";
@@ -11,8 +12,9 @@ import Sidebar from "./components/Sidebar";
 import SiteHeader, { type MobileView } from "./components/SiteHeader";
 import { places } from "./data/places";
 import type { CoveredArea } from "./lib/coveredArea";
-import { FIRST_DECADE, LAST_DECADE } from "./lib/decadeRange";
+import { FIRST_DECADE, isDecadeRangeActive, LAST_DECADE } from "./lib/decadeRange";
 import { filterPlaces, type PlaceFilters } from "./lib/filterPlaces";
+import { formatPlaceCount } from "./lib/placeFormatting";
 import { findSelectedPlace } from "./lib/selection";
 import {
   type Decade,
@@ -72,6 +74,12 @@ function App() {
   // get the same array object back and don't redo work.
   const filteredPlaces = useMemo(() => filterPlaces(places, currentFilters), [currentFilters]);
 
+  const someFilterIsActive =
+    selectedCategories.length > 0 ||
+    selectedGenres.length > 0 ||
+    selectedNeighborhoods.length > 0 ||
+    isDecadeRangeActive(startDecade, endDecade);
+
   // Derived, not stored: a place only counts as selected while it is in the results.
   // The map, the list and the card all use these, so they can never disagree.
   const selectedPlace = findSelectedPlace(filteredPlaces, selectedPlaceId);
@@ -89,7 +97,8 @@ function App() {
   // The header's search input, so the sidebar's "Clear search" can put the cursor in it.
   const headerSearchInputRef = useRef<HTMLInputElement>(null);
 
-  // The filter panel's dropdowns, so the sidebar's "Clear filters" can move the focus there.
+  // Both sets of filters, so "Clear filters" can move the focus to the visible one.
+  const sidebarFiltersRef = useRef<HTMLDivElement>(null);
   const filterPanelDropdownsRef = useRef<HTMLDivElement>(null);
 
   // Only pass the measurement on if it belongs to the place that's selected right now.
@@ -160,12 +169,16 @@ function App() {
   // Resets every filter, but not the search text (the search box has its own ✕).
   // No clearSelectionIfHidden: clearing filters only brings places back, it can never
   // hide the selected one, so an open card stays open.
+  // The button the user pressed disappears once the filters are clear, so focus goes to
+  // the filters: the next Tab lands on the first one. Focusing the hidden set does nothing.
   const clearAllFilters = () => {
     setSelectedCategories([]);
     setSelectedGenres([]);
     setSelectedNeighborhoods([]);
     setStartDecade(FIRST_DECADE);
     setEndDecade(LAST_DECADE);
+    sidebarFiltersRef.current?.focus();
+    filterPanelDropdownsRef.current?.focus();
   };
 
   // Choosing a place in the list also switches a phone to the map, so the card and the
@@ -175,8 +188,8 @@ function App() {
     setMobileView("map");
   };
 
-  // Shown twice: in the filter panel (big screens) and in the sidebar (all other screens).
-  // Both share the values above; CSS hides whichever isn't used.
+  // These three are shown twice: over and under the map (big screens) and in the sidebar (all
+  // other screens). Each pair shares the values above; CSS hides whichever isn't used.
   const filterDropdowns = (
     <>
       <CategoryFilter
@@ -189,6 +202,28 @@ function App() {
         onSelectedNeighborhoodsChange={changeSelectedNeighborhoods}
       />
     </>
+  );
+  const decadeRangeSlider = (
+    <DecadeRangeSlider
+      startDecade={startDecade}
+      endDecade={endDecade}
+      onDecadeRangeChange={changeDecadeRange}
+    />
+  );
+  const placeCountRow = (
+    <div className="sidebar__count-row">
+      {/* aria-live: screen readers announce the new count as the search or filters change it
+          (only the visible one: a hidden one is never announced). */}
+      <p className="sidebar__count" aria-live="polite">
+        {formatPlaceCount(filteredPlaces.length)}
+      </p>
+      {/* Hidden while nothing matches: the empty message offers its own Clear filters. */}
+      {someFilterIsActive && filteredPlaces.length > 0 && (
+        <button type="button" className="sidebar__text-button" onClick={clearAllFilters}>
+          Clear filters
+        </button>
+      )}
+    </div>
   );
 
   return (
@@ -212,13 +247,10 @@ function App() {
           onSearchQueryChange={changeSearchQuery}
           headerSearchInputRef={headerSearchInputRef}
           filterDropdowns={filterDropdowns}
-          filterPanelDropdownsRef={filterPanelDropdownsRef}
-          selectedCategories={selectedCategories}
-          selectedGenres={selectedGenres}
-          selectedNeighborhoods={selectedNeighborhoods}
-          startDecade={startDecade}
-          endDecade={endDecade}
-          onDecadeRangeChange={changeDecadeRange}
+          decadeRangeSlider={decadeRangeSlider}
+          placeCountRow={placeCountRow}
+          filtersRef={sidebarFiltersRef}
+          someFilterIsActive={someFilterIsActive}
           onClearFilters={clearAllFilters}
         />
 
@@ -249,6 +281,11 @@ function App() {
             />
           )}
         </section>
+
+        <div className="decade-bar">
+          {decadeRangeSlider}
+          {placeCountRow}
+        </div>
       </main>
     </div>
   );

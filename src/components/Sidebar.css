@@ -162,12 +162,13 @@
   }
 }
 
-/* Big screens: the search box is in the header instead (see SiteHeader.css), and the
-   heading and filter dropdowns are in the filter panel (see FilterPanel.css). */
+/* Big screens: the search box is in the header instead (see SiteHeader.css), the heading and
+   filter dropdowns are in the filter panel (see FilterPanel.css), and the decade slider and
+   count row are in the decade bar (see App.css). */
 @media (min-width: 901px) and (min-height: 501px) {
-  .sidebar .search-box,
   .sidebar__intro,
-  .sidebar .filter-dropdown {
+  .sidebar__search,
+  .sidebar .sidebar__count-row {
     display: none;
   }
 }

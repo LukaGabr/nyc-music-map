@@ -41,3 +41,56 @@
     display: none;
   }
 }
+
+/* Decade bar: the decade slider and the place count, under the map on big screens only
+   (Sidebar.css hides the sidebar's under the same condition). */
+.decade-bar {
+  display: none;
+  gap: 24px;
+  height: 60px;
+  padding: 11px 16px 0;
+  border-top: 1px solid var(--color-line);
+}
+
+@media (min-width: 901px) and (min-height: 501px) {
+  /* Two rows: the map and the bar. The sidebar stays beside both. */
+  .app-layout__main {
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .sidebar {
+    grid-row: 1 / 3;
+  }
+  .decade-bar {
+    display: flex;
+  }
+}
+
+/* The label and the chosen range in a column on the left, the slider in the rest. Fixed
+   widths on both sides, so a shorter range or "Clear filters" never moves the slider. */
+.decade-bar .decade-range-slider {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 96px minmax(0, 1fr);
+  column-gap: 16px;
+  align-content: start;
+  margin-top: 0;
+}
+.decade-bar .decade-range-slider__header {
+  flex-direction: column;
+  grid-row: 1 / 3;
+  justify-content: flex-start;
+  gap: 4px;
+  margin: 0;
+}
+
+/* The count, with "Clear filters" under it. */
+.decade-bar .sidebar__count-row {
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 80px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}

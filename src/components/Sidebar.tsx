@@ -1,14 +1,5 @@
-import { useId, useRef, type ReactNode, type RefObject } from "react";
-import { isDecadeRangeActive } from "../lib/decadeRange";
-import { formatPlaceCount } from "../lib/placeFormatting";
-import {
-  type Decade,
-  type Genre,
-  type Neighborhood,
-  type Place,
-  type PlaceCategory,
-} from "../types/place";
-import DecadeRangeSlider from "./DecadeRangeSlider";
+import { useId, useRef, type ReactNode, type Ref, type RefObject } from "react";
+import type { Place } from "../types/place";
 import PlaceList from "./PlaceList";
 import SearchBox from "./SearchBox";
 import "./Sidebar.css";
@@ -21,13 +12,11 @@ interface SidebarProps {
   onSearchQueryChange: (searchQuery: string) => void;
   headerSearchInputRef: RefObject<HTMLInputElement | null>;
   filterDropdowns: ReactNode;
-  filterPanelDropdownsRef: RefObject<HTMLDivElement | null>;
-  selectedCategories: PlaceCategory[];
-  selectedGenres: Genre[];
-  selectedNeighborhoods: Neighborhood[];
-  startDecade: Decade;
-  endDecade: Decade;
-  onDecadeRangeChange: (startDecade: Decade, endDecade: Decade) => void;
+  decadeRangeSlider: ReactNode;
+  placeCountRow: ReactNode;
+  // The group around the filters, so "Clear filters" can move the focus here.
+  filtersRef: Ref<HTMLDivElement>;
+  someFilterIsActive: boolean;
   onClearFilters: () => void;
 }
 
@@ -39,27 +28,18 @@ function Sidebar({
   onSearchQueryChange,
   headerSearchInputRef,
   filterDropdowns,
-  filterPanelDropdownsRef,
-  selectedCategories,
-  selectedGenres,
-  selectedNeighborhoods,
-  startDecade,
-  endDecade,
-  onDecadeRangeChange,
+  decadeRangeSlider,
+  placeCountRow,
+  filtersRef,
+  someFilterIsActive,
   onClearFilters,
 }: SidebarProps) {
   const titleId = useId();
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const filtersGroupRef = useRef<HTMLDivElement>(null);
 
   // The empty message names what's hiding the places: the search text, the filters,
   // or both. (Without this, a filter with no matches would read: No places match "".)
   const trimmedSearchQuery = searchQuery.trim();
-  const someFilterIsActive =
-    selectedCategories.length > 0 ||
-    selectedGenres.length > 0 ||
-    selectedNeighborhoods.length > 0 ||
-    isDecadeRangeActive(startDecade, endDecade);
   const emptyMessage =
     trimmedSearchQuery === ""
       ? "No places match the selected filters."
@@ -68,15 +48,6 @@ function Sidebar({
         }.`;
   const searchHasText = searchQuery !== "";
   const noPlacesMatch = places.length === 0;
-
-  // The button the user pressed disappears once the filters are clear, so focus goes to
-  // the filters group: the next Tab lands on the first filter. The filter panel comes last,
-  // so it wins when visible; focusing it while hidden does nothing.
-  const clearFiltersAndMoveFocus = () => {
-    onClearFilters();
-    filtersGroupRef.current?.focus();
-    filterPanelDropdownsRef.current?.focus();
-  };
 
   // Same as the search box's ✕: empty the text and put focus back in the input. Only one of
   // the two search boxes is visible, and focusing a hidden input does nothing.
@@ -103,34 +74,19 @@ function Sidebar({
         />
         {/* tabIndex -1: not a Tab stop, but focusable from code (after Clear filters). */}
         <div
-          ref={filtersGroupRef}
+          ref={filtersRef}
           className="sidebar__filters"
           role="group"
           aria-label="Filters"
           tabIndex={-1}
         >
           {filterDropdowns}
-          <DecadeRangeSlider
-            startDecade={startDecade}
-            endDecade={endDecade}
-            onDecadeRangeChange={onDecadeRangeChange}
-          />
+          {decadeRangeSlider}
           {/* More filters go here (later steps). */}
         </div>
       </div>
 
-      <div className="sidebar__count-row">
-        {/* aria-live: screen readers announce the new count as the search or filters change it. */}
-        <p className="sidebar__count" aria-live="polite">
-          {formatPlaceCount(places.length)}
-        </p>
-        {/* Hidden while nothing matches: the empty state below offers its own Clear filters. */}
-        {someFilterIsActive && !noPlacesMatch && (
-          <button type="button" className="sidebar__text-button" onClick={clearFiltersAndMoveFocus}>
-            Clear filters
-          </button>
-        )}
-      </div>
+      {placeCountRow}
 
       {noPlacesMatch ? (
         <div className="sidebar__empty-state">
@@ -147,11 +103,7 @@ function Sidebar({
                 </button>
               )}
               {someFilterIsActive && (
-                <button
-                  type="button"
-                  className="sidebar__action-button"
-                  onClick={clearFiltersAndMoveFocus}
-                >
+                <button type="button" className="sidebar__action-button" onClick={onClearFilters}>
                   Clear filters
                 </button>
               )}
