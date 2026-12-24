@@ -26,7 +26,7 @@ const REQUIRED_TEXT_FIELDS = [
 ] as const satisfies readonly (keyof Place)[];
 
 // A place is in one neighborhood; a second is allowed only when it sits right on the
-// border street between two (e.g. CBGB on the Bowery). More than two is a data mistake.
+// border street between two. More than two is a data mistake.
 const MAXIMUM_NEIGHBORHOODS_PER_PLACE = 2;
 
 function isHttpsUrl(possibleUrl: string): boolean {

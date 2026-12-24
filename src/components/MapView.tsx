@@ -425,8 +425,8 @@ function MapView({
         zoom: constrainedCamera.zoom,
       };
     });
-    // Zoom, compass and 3D buttons. Top-left, because the details card covers the
-    // top-right corner on desktop.
+    // Zoom, compass and 3D buttons. Top-left, because the details card can cover the
+    // top-right corner. On big screens, MapView.css moves them to the bottom left.
     mapInstance.addControl(
       new NavigationWith3DToggleControl({
         buildingsLayerId: BUILDINGS_3D_LAYER_ID,

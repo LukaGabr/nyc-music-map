@@ -11,7 +11,7 @@ export interface FilterOption<Value extends string> {
 }
 
 interface FilterDropdownProps<Value extends string> {
-  // Visible label above the button, e.g. "Category".
+  // Name of the filter, only read by screen readers, e.g. "Category".
   label: string;
   // Read by screen readers for the group of checkboxes, e.g. "Show places in these categories".
   legend: string;
@@ -25,7 +25,7 @@ interface FilterDropdownProps<Value extends string> {
   pluralNoun: string;
 }
 
-// A multi-select dropdown for any filter (categories today; genres or decades later).
+// A multi-select dropdown for any filter (categories, genres, neighborhoods).
 // <Value extends string> is a "type parameter": each use fills it in (PlaceCategory,
 // Genre, ...), so selectedValues and the change callback are checked against the right
 // list. It's limited to strings because every value doubles as the row's React key.

@@ -1,7 +1,7 @@
 import type { PlaceCategory } from "./types/place";
 
 // Colors needed by code that can't read CSS variables (MapLibre draws on a canvas,
-// so it never sees index.css). Keep COLOR_ACCENT in sync with --color-accent there.
+// so it never sees index.css). COLOR_ACCENT, the red of the venue pins, is only here.
 export const COLOR_ACCENT = "#D9412B";
 // Keep in sync with --color-paper in index.css.
 export const COLOR_PAPER = "#F5F5F2";

@@ -87,7 +87,7 @@ function App() {
   const selectedPlace = findSelectedPlace(filteredPlaces, selectedPlaceId);
   const visibleSelectedPlaceId = selectedPlace?.id ?? null;
 
-  // Which panel a phone shows. Ignored on desktop, where both are always visible.
+  // Which panel shows on all but big screens. Ignored on big screens, which always show the map.
   const [mobileView, setMobileView] = useState<MobileView>("map");
 
   // How much of the map the card covers, as measured by the card itself.

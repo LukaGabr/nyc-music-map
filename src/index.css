@@ -2,7 +2,6 @@
 :root {
   --color-paper: #f5f5f2; /* page background */
   --color-ink: #111214; /* main text */
-  --color-accent: #d9412b; /* highlights; also the "venue" pin color in src/theme.ts */
   --color-ink-muted: #55575d; /* secondary text (about 7:1 contrast on white) */
   --color-surface: #ffffff; /* cards and panels */
   --color-line: #dcdcd6; /* hairline borders */

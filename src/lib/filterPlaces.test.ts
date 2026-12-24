@@ -11,6 +11,7 @@ describe("filterPlaces", () => {
     artists: ["Ramones"],
     genres: ["punk", "rock"],
     decades: ["1970s", "1980s"],
+    // Made up, to test a place in two neighborhoods: the real CBGB is only in East Village.
     neighborhoods: ["East Village", "Greenwich Village"],
   });
   const electricLady = createTestPlace({
@@ -91,7 +92,6 @@ describe("filterPlaces", () => {
   });
 
   it("matches a place in two neighborhoods when either one is selected", () => {
-    // CBGB sits on the Bowery, the border: it's in East Village AND Greenwich Village.
     expect(
       idsOf(filterPlaces(allPlaces, { ...noFilters, selectedNeighborhoods: ["East Village"] })),
     ).toEqual(["cbgb"]);

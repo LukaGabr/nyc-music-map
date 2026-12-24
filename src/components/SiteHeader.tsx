@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "./SiteHeader.css";
 
-// Which panel a phone shows. Desktop always shows both side by side.
+// Which panel shows on all but big screens. Big screens always show the map, never the list.
 export type MobileView = "map" | "list";
 
 interface SiteHeaderProps {
@@ -22,7 +22,7 @@ function SiteHeader({ mobileView, onMobileViewChange, children }: SiteHeaderProp
 
       {children}
 
-      {/* Phones only (hidden on desktop by CSS): switch between the map and the list.
+      {/* Hidden on big screens by CSS: switch between the map and the list.
           aria-pressed marks which of the two toggle buttons is on. */}
       <div className="view-toggle" role="group" aria-label="Show">
         <button

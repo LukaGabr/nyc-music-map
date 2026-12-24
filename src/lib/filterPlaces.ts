@@ -4,7 +4,7 @@ import { filterByDecadeRange } from "./filterByDecadeRange";
 import { filterByValues } from "./filterByValues";
 import { searchPlaces } from "./searchPlaces";
 
-// Every filter the sidebar offers, in one object. Passing one object instead of five
+// The search and every filter, in one object. Passing one object instead of many
 // separate arguments means each value is named where it's passed, so two of them can't
 // be swapped by accident, and adding a filter later doesn't change every call.
 export interface PlaceFilters {
@@ -39,8 +39,8 @@ export function filterPlaces(places: Place[], filters: PlaceFilters): Place[] {
     filters.selectedGenres,
     getPlaceGenres,
   );
-  // A place matches if ANY of its neighborhoods is selected, so CBGB (East Village and
-  // Greenwich Village) shows up when either is picked.
+  // A place matches if ANY of its neighborhoods is selected, so a place in two of them
+  // shows up when either is picked.
   const neighborhoodFilteredPlaces = filterByValues(
     genreFilteredPlaces,
     filters.selectedNeighborhoods,

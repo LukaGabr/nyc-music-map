@@ -60,7 +60,6 @@ function Sidebar({
         >
           {filterDropdowns}
           {decadeRangeSlider}
-          {/* More filters go here (later steps). */}
         </div>
       </div>
 
