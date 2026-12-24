@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { useId, useRef, type RefObject } from "react";
 import { isDecadeRangeActive } from "../lib/decadeRange";
 import { formatPlaceCount } from "../lib/placeFormatting";
 import {
@@ -22,6 +22,7 @@ interface SidebarProps {
   onSelectPlace: (placeId: string) => void;
   searchQuery: string;
   onSearchQueryChange: (searchQuery: string) => void;
+  headerSearchInputRef: RefObject<HTMLInputElement | null>;
   selectedCategories: PlaceCategory[];
   onSelectedCategoriesChange: (selectedCategories: PlaceCategory[]) => void;
   selectedGenres: Genre[];
@@ -40,6 +41,7 @@ function Sidebar({
   onSelectPlace,
   searchQuery,
   onSearchQueryChange,
+  headerSearchInputRef,
   selectedCategories,
   onSelectedCategoriesChange,
   selectedGenres,
@@ -79,10 +81,12 @@ function Sidebar({
     filtersGroupRef.current?.focus();
   };
 
-  // Same as the search box's ✕: empty the text and put focus back in the input.
+  // Same as the search box's ✕: empty the text and put focus back in the input. Only one of
+  // the two search boxes is visible, and focusing a hidden input does nothing.
   const clearSearchAndMoveFocus = () => {
     onSearchQueryChange("");
     searchInputRef.current?.focus();
+    headerSearchInputRef.current?.focus();
   };
 
   return (

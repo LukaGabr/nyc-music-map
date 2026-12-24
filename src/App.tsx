@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import MapLegend from "./components/MapLegend";
 import MapView from "./components/MapView";
 import PlaceCard from "./components/PlaceCard";
+import SearchBox from "./components/SearchBox";
 import Sidebar from "./components/Sidebar";
 import SiteHeader, { type MobileView } from "./components/SiteHeader";
 import { places } from "./data/places";
@@ -80,6 +81,9 @@ function App() {
 
   // The map legend, so MapView can fade it out while the map credits cover it.
   const mapLegendRef = useRef<HTMLUListElement>(null);
+
+  // The header's search input, so the sidebar's "Clear search" can put the cursor in it.
+  const headerSearchInputRef = useRef<HTMLInputElement>(null);
 
   // Only pass the measurement on if it belongs to the place that's selected right now.
   // When switching pins, the map would otherwise briefly see the previous card's size
@@ -166,7 +170,15 @@ function App() {
 
   return (
     <div className="app-layout" data-mobile-view={mobileView}>
-      <SiteHeader mobileView={mobileView} onMobileViewChange={setMobileView} />
+      <SiteHeader mobileView={mobileView} onMobileViewChange={setMobileView}>
+        {/* Big screens only. The sidebar has one for all other screens, with the same text;
+            CSS hides whichever isn't used (see SiteHeader.css and Sidebar.css). */}
+        <SearchBox
+          query={searchQuery}
+          onQueryChange={changeSearchQuery}
+          inputRef={headerSearchInputRef}
+        />
+      </SiteHeader>
 
       <main className="app-layout__main">
         <Sidebar
@@ -175,6 +187,7 @@ function App() {
           onSelectPlace={selectPlaceFromList}
           searchQuery={searchQuery}
           onSearchQueryChange={changeSearchQuery}
+          headerSearchInputRef={headerSearchInputRef}
           selectedCategories={selectedCategories}
           onSelectedCategoriesChange={changeSelectedCategories}
           selectedGenres={selectedGenres}

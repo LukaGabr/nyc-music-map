@@ -161,3 +161,10 @@
     overflow-y: visible;
   }
 }
+
+/* Big screens: the search box is in the header instead (see SiteHeader.css). */
+@media (min-width: 901px) and (min-height: 501px) {
+  .sidebar .search-box {
+    display: none;
+  }
+}

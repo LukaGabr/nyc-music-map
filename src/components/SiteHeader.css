@@ -72,3 +72,19 @@
     display: flex;
   }
 }
+
+/* Big screens: the search box sits in the middle of the header instead of in the sidebar
+   (Sidebar.css hides that one under the same condition). */
+.site-header .search-box {
+  display: none;
+}
+
+@media (min-width: 901px) and (min-height: 501px) {
+  .site-header {
+    grid-template-columns: 1fr 460px 1fr;
+  }
+
+  .site-header .search-box {
+    display: block;
+  }
+}
