@@ -41,6 +41,12 @@ export const places: Place[] = [
     ],
     status: "closed",
     publicAccess: true,
+    music: {
+      title: "Blitzkrieg Bop",
+      artist: "Ramones",
+      spotifyUrl: "https://open.spotify.com/track/4KcH1ZRV2W1q7Flq0QqC76",
+      appleMusicUrl: "https://music.apple.com/us/song/blitzkrieg-bop/847974884",
+    },
     verified: true,
   },
   {
@@ -83,6 +89,12 @@ export const places: Place[] = [
     ],
     status: "open",
     publicAccess: false,
+    music: {
+      title: "Dolly Dagger",
+      artist: "Jimi Hendrix",
+      spotifyUrl: "https://open.spotify.com/track/3MVlhL1rYZASHQ5yS8u2XF",
+      appleMusicUrl: "https://music.apple.com/us/song/dolly-dagger/344803507",
+    },
     verified: true,
   },
   {
@@ -128,6 +140,12 @@ export const places: Place[] = [
     ],
     status: "open",
     publicAccess: false,
+    music: {
+      title: "Physical Graffiti",
+      artist: "Led Zeppelin",
+      spotifyUrl: "https://open.spotify.com/album/4Q7cPyiP8cMIlUEHAqeYfd",
+      appleMusicUrl: "https://music.apple.com/us/album/physical-graffiti-remastered/580707980",
+    },
     verified: true,
   },
   {
@@ -170,6 +188,12 @@ export const places: Place[] = [
     ],
     status: "open",
     publicAccess: true,
+    music: {
+      title: "Song to Woody",
+      artist: "Bob Dylan",
+      spotifyUrl: "https://open.spotify.com/track/4Hv1yt61licHdnn14smKK7",
+      appleMusicUrl: "https://music.apple.com/us/song/song-to-woody/159476180",
+    },
     verified: true,
   },
   {
@@ -213,6 +237,12 @@ export const places: Place[] = [
     ],
     status: "open",
     publicAccess: true,
+    music: {
+      title: "Hang Me, Oh Hang Me",
+      artist: "Dave Van Ronk",
+      spotifyUrl: "https://open.spotify.com/track/5QjuTblPokfD03fkfHUuVK",
+      appleMusicUrl: "https://music.apple.com/us/song/hang-me-oh-hang-me/1440947199",
+    },
     verified: true,
   },
   {
@@ -250,6 +280,12 @@ export const places: Place[] = [
     ],
     status: "open",
     publicAccess: true,
+    music: {
+      title: "Voodoo Child (Slight Return)",
+      artist: "Jimi Hendrix",
+      spotifyUrl: "https://open.spotify.com/track/2AxCeJ6PSsBYiTckM0HLY7",
+      appleMusicUrl: "https://music.apple.com/us/song/voodoo-child-slight-return/357653347",
+    },
     verified: true,
   },
   {
@@ -284,6 +320,12 @@ export const places: Place[] = [
     ],
     status: "open",
     publicAccess: true,
+    music: {
+      title: "Imagine",
+      artist: "John Lennon",
+      spotifyUrl: "https://open.spotify.com/track/7pKfPomDEeI4TPT6EOYjn9",
+      appleMusicUrl: "https://music.apple.com/us/song/imagine/721275427",
+    },
     verified: true,
   },
 ];
