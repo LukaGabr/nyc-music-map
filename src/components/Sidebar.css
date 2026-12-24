@@ -112,7 +112,7 @@
   color: var(--color-ink-muted);
 }
 
-@media (max-width: 640px), (max-height: 500px) {
+@media (max-width: 900px), (max-height: 500px) {
   .sidebar {
     border-right: none;
     /* Clear of the camera on a sideways phone. */

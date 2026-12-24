@@ -1,6 +1,6 @@
 .site-header {
   display: grid;
-  /* Title on the left, filling the space | view toggle on the right (phones only). */
+  /* Title on the left, filling the space | view toggle on the right (small screens only). */
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 16px;
@@ -27,7 +27,7 @@
   height: 22px;
 }
 
-/* Map / List toggle: phones only (upright, or sideways: a short screen). */
+/* Map / List toggle: small screens only (see the media query below). */
 .view-toggle {
   display: none;
   justify-self: end;
@@ -57,7 +57,7 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 640px), (max-height: 500px) {
+@media (max-width: 900px), (max-height: 500px) {
   .site-header {
     height: 56px;
     /* Clear of the camera on a sideways phone. */

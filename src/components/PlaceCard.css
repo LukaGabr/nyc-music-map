@@ -176,8 +176,9 @@
   outline-offset: 2px;
 }
 
-/* Narrow screens: full-width sheet attached to the bottom edge. */
-@media (max-width: 640px) {
+/* Narrow screens: full-width sheet attached to the bottom edge. Between 641px and 900px
+   wide, only if taller than 500px: sideways phones keep the card on the side. */
+@media (max-width: 640px), (max-width: 900px) and (min-height: 501px) {
   .place-card {
     top: auto;
     right: 0;

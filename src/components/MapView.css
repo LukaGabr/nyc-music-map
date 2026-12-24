@@ -134,8 +134,8 @@
   }
 }
 
-/* Phones: 8px from the edges, like the map legend there. */
-@media (max-width: 640px) {
+/* With the bottom sheet (see PlaceCard.css): 8px from the edges, like the map legend. */
+@media (max-width: 640px), (max-width: 900px) and (min-height: 501px) {
   .maplibregl-ctrl-top-left .maplibregl-ctrl-group {
     margin: 8px 0 0 8px;
   }

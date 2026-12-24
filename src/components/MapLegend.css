@@ -55,9 +55,10 @@
   border-radius: 50%;
 }
 
-/* Phones: closer to the edges, and clear of the round attribution "i" button in the
-   bottom-right corner (24px button + 10px margin + 10px space = 44px). */
-@media (max-width: 640px) {
+/* With the bottom sheet (see PlaceCard.css): closer to the edges, and clear of the round
+   attribution "i" button in the bottom-right corner (24px button + 10px margin + 10px
+   space = 44px). */
+@media (max-width: 640px), (max-width: 900px) and (min-height: 501px) {
   .map-legend {
     bottom: calc(8px + env(safe-area-inset-bottom));
     left: 8px;
