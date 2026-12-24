@@ -15,15 +15,19 @@ function MusicSection({ music }: { music: Music }) {
       {/* 108px wide: the 72px sleeve, and 36px for the record to slide out. */}
       <svg viewBox="0 0 108 72" width="108" height="72" aria-hidden="true">
         {/* The record comes first, so the sleeve is drawn over it. */}
-        <g>
-          <circle cx="62" cy="36" r="34" fill="var(--color-ink)" />
-          <g fill="none" stroke="var(--color-ink-muted)" strokeWidth="0.75">
-            <circle cx="62" cy="36" r="30" />
-            <circle cx="62" cy="36" r="26" />
-            <circle cx="62" cy="36" r="22" />
-            <circle cx="62" cy="36" r="18" />
+        <g className="music-section__record">
+          <g className="music-section__spinning-record">
+            <circle cx="62" cy="36" r="34" fill="var(--color-ink)" />
+            <g fill="none" stroke="var(--color-ink-muted)" strokeWidth="0.75">
+              <circle cx="62" cy="36" r="30" />
+              <circle cx="62" cy="36" r="26" />
+              <circle cx="62" cy="36" r="22" />
+              <circle cx="62" cy="36" r="18" />
+            </g>
+            <circle cx="62" cy="36" r="14" fill="var(--color-accent)" />
+            {/* Off center, so you can see the record spin. */}
+            <circle cx="62" cy="27" r="2" fill="var(--color-surface)" />
           </g>
-          <circle cx="62" cy="36" r="14" fill="var(--color-accent)" />
         </g>
         {/* Same shape as the logo. The light line separates the sleeve from the record. */}
         <path d="M72.5 0V72" stroke="var(--color-surface)" />

@@ -6,6 +6,43 @@
   margin: 20px 0;
 }
 
+/* The outer group slides and the inner group spins, so the two movements don't conflict.
+   Opening a card uses "translate" and hovering uses "transform": the browser adds them up,
+   so hovering while the record is still sliding out doesn't make it jump. */
+@media (prefers-reduced-motion: no-preference) {
+  .music-section__record {
+    /* "backwards": hidden in the sleeve during the delay too. */
+    animation: music-section-slide-out 0.6s 0.3s ease-out backwards;
+    transition: transform 0.3s ease-out;
+  }
+  .music-section__spinning-record {
+    /* The middle of the record. */
+    transform-origin: 62px 36px;
+    /* Paused, not removed: the record stops where it is instead of jumping back. */
+    animation: music-section-spin 3s linear infinite paused;
+  }
+}
+@keyframes music-section-slide-out {
+  from {
+    translate: -24px;
+  }
+}
+@keyframes music-section-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* Only with a mouse: on touch screens a tap would leave the record stuck out. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .music-section:is(:hover, :has(a:focus-visible)) .music-section__record {
+    transform: translateX(12px);
+  }
+  .music-section:is(:hover, :has(a:focus-visible)) .music-section__spinning-record {
+    animation-play-state: running;
+  }
+}
+
 .music-section__title {
   margin-top: 4px;
   font-weight: 700;
