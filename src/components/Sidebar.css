@@ -34,10 +34,11 @@
   padding: 0 16px 16px;
 }
 
-/* Only ever focused from code (after Clear filters); a ring around every filter would
-   look like a bug. The next Tab shows the usual ring on the first filter. */
-.sidebar__filters:focus {
-  outline: none;
+.sidebar__filters {
+  margin-top: 16px;
+}
+.sidebar__filters .decade-range-slider {
+  grid-column: 1 / -1;
 }
 
 .sidebar__empty-message {
@@ -124,5 +125,11 @@
   .sidebar .place-list {
     flex: none;
     overflow-y: visible;
+  }
+
+  /* An open menu can end below the screen: swiping past its last option scrolls the list view,
+     which brings the rest of the menu up. */
+  .sidebar .filter-dropdown__popover {
+    overscroll-behavior: auto;
   }
 }
