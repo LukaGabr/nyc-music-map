@@ -1,4 +1,4 @@
-import { useId, useRef, type RefObject } from "react";
+import { useId, useRef, type ReactNode, type RefObject } from "react";
 import { isDecadeRangeActive } from "../lib/decadeRange";
 import { formatPlaceCount } from "../lib/placeFormatting";
 import {
@@ -8,10 +8,7 @@ import {
   type Place,
   type PlaceCategory,
 } from "../types/place";
-import CategoryFilter from "./CategoryFilter";
 import DecadeRangeSlider from "./DecadeRangeSlider";
-import GenreFilter from "./GenreFilter";
-import NeighborhoodFilter from "./NeighborhoodFilter";
 import PlaceList from "./PlaceList";
 import SearchBox from "./SearchBox";
 import "./Sidebar.css";
@@ -23,12 +20,11 @@ interface SidebarProps {
   searchQuery: string;
   onSearchQueryChange: (searchQuery: string) => void;
   headerSearchInputRef: RefObject<HTMLInputElement | null>;
+  filterDropdowns: ReactNode;
+  filterPanelDropdownsRef: RefObject<HTMLDivElement | null>;
   selectedCategories: PlaceCategory[];
-  onSelectedCategoriesChange: (selectedCategories: PlaceCategory[]) => void;
   selectedGenres: Genre[];
-  onSelectedGenresChange: (selectedGenres: Genre[]) => void;
   selectedNeighborhoods: Neighborhood[];
-  onSelectedNeighborhoodsChange: (selectedNeighborhoods: Neighborhood[]) => void;
   startDecade: Decade;
   endDecade: Decade;
   onDecadeRangeChange: (startDecade: Decade, endDecade: Decade) => void;
@@ -42,12 +38,11 @@ function Sidebar({
   searchQuery,
   onSearchQueryChange,
   headerSearchInputRef,
+  filterDropdowns,
+  filterPanelDropdownsRef,
   selectedCategories,
-  onSelectedCategoriesChange,
   selectedGenres,
-  onSelectedGenresChange,
   selectedNeighborhoods,
-  onSelectedNeighborhoodsChange,
   startDecade,
   endDecade,
   onDecadeRangeChange,
@@ -75,10 +70,12 @@ function Sidebar({
   const noPlacesMatch = places.length === 0;
 
   // The button the user pressed disappears once the filters are clear, so focus goes to
-  // the filters group: the next Tab lands on the first filter.
+  // the filters group: the next Tab lands on the first filter. The filter panel comes last,
+  // so it wins when visible; focusing it while hidden does nothing.
   const clearFiltersAndMoveFocus = () => {
     onClearFilters();
     filtersGroupRef.current?.focus();
+    filterPanelDropdownsRef.current?.focus();
   };
 
   // Same as the search box's ✕: empty the text and put focus back in the input. Only one of
@@ -112,18 +109,7 @@ function Sidebar({
           aria-label="Filters"
           tabIndex={-1}
         >
-          <CategoryFilter
-            selectedCategories={selectedCategories}
-            onSelectedCategoriesChange={onSelectedCategoriesChange}
-          />
-          <GenreFilter
-            selectedGenres={selectedGenres}
-            onSelectedGenresChange={onSelectedGenresChange}
-          />
-          <NeighborhoodFilter
-            selectedNeighborhoods={selectedNeighborhoods}
-            onSelectedNeighborhoodsChange={onSelectedNeighborhoodsChange}
-          />
+          {filterDropdowns}
           <DecadeRangeSlider
             startDecade={startDecade}
             endDecade={endDecade}

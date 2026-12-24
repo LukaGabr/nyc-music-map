@@ -74,3 +74,10 @@
     display: none;
   }
 }
+
+/* Big screens: the zoom buttons take this spot (see MapView.css). */
+@media (min-width: 901px) and (min-height: 501px) {
+  .map-legend {
+    display: none;
+  }
+}

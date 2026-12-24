@@ -1,0 +1,85 @@
+/* Filter panel: over the top left of the map, on big screens only (Sidebar.css hides the
+   sidebar's filters under the same condition). Same look as the map legend.
+   No z-index, on purpose: the details card (10) covers the panel where they meet, but the
+   panel's open menus (20) still show above the card and everything else on the map. */
+.filter-panel {
+  display: none;
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 408px;
+  padding: 12px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(17, 18, 20, 0.08);
+}
+
+@media (min-width: 901px) and (min-height: 501px) {
+  .filter-panel {
+    display: block;
+  }
+}
+
+.filter-panel__title {
+  margin-bottom: 12px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+/* Category is a little wider, so "All categories" fits. */
+.filter-panel__dropdowns {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5fr 4fr 4fr;
+  gap: 8px;
+}
+/* Only ever focused from code (after Clear filters), like the sidebar's filters. */
+.filter-panel__dropdowns:focus {
+  outline: none;
+}
+
+/* "contents": each dropdown's button and menu are placed straight into the row's columns,
+   so a menu can be wider than its own button. */
+.filter-panel .filter-dropdown {
+  display: contents;
+}
+
+/* Still part of the button's name for screen readers (aria-labelledby). */
+.filter-panel .filter-dropdown__label {
+  display: none;
+}
+
+.filter-panel .filter-dropdown__trigger {
+  /* Lets a long choice shrink instead of widening its column. */
+  min-width: 0;
+  gap: 4px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+/* Long choices end in "…". */
+.filter-panel .filter-dropdown__trigger span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Open menus. Category: from its own button to the end of Genre. */
+.filter-panel .filter-dropdown:nth-child(1) .filter-dropdown__popover {
+  grid-column: 1 / 3;
+}
+/* Genre: from its own button to the panel's right edge (12px padding + 1px border). */
+.filter-panel .filter-dropdown:nth-child(2) .filter-dropdown__popover {
+  grid-column: 2 / 4;
+  right: -13px;
+}
+/* Neighborhood: from the panel's right edge toward the left, as wide as its longest name. */
+.filter-panel .filter-dropdown:nth-child(3) .filter-dropdown__popover {
+  right: -13px;
+  left: auto;
+  width: max-content;
+}

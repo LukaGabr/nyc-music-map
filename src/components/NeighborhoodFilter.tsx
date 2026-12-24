@@ -29,8 +29,8 @@ function NeighborhoodFilter({
       options={NEIGHBORHOOD_OPTIONS}
       selectedValues={selectedNeighborhoods}
       onSelectedValuesChange={onSelectedNeighborhoodsChange}
-      allText="All neighborhoods"
-      pluralNoun="neighborhoods"
+      allText="All areas"
+      pluralNoun="areas"
     />
   );
 }

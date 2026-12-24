@@ -1,6 +1,10 @@
 import { useMemo, useRef, useState } from "react";
+import CategoryFilter from "./components/CategoryFilter";
+import FilterPanel from "./components/FilterPanel";
+import GenreFilter from "./components/GenreFilter";
 import MapLegend from "./components/MapLegend";
 import MapView from "./components/MapView";
+import NeighborhoodFilter from "./components/NeighborhoodFilter";
 import PlaceCard from "./components/PlaceCard";
 import SearchBox from "./components/SearchBox";
 import Sidebar from "./components/Sidebar";
@@ -85,6 +89,9 @@ function App() {
   // The header's search input, so the sidebar's "Clear search" can put the cursor in it.
   const headerSearchInputRef = useRef<HTMLInputElement>(null);
 
+  // The filter panel's dropdowns, so the sidebar's "Clear filters" can move the focus there.
+  const filterPanelDropdownsRef = useRef<HTMLDivElement>(null);
+
   // Only pass the measurement on if it belongs to the place that's selected right now.
   // When switching pins, the map would otherwise briefly see the previous card's size
   // and might move the map twice (once with the old size, once with the new one).
@@ -168,6 +175,22 @@ function App() {
     setMobileView("map");
   };
 
+  // Shown twice: in the filter panel (big screens) and in the sidebar (all other screens).
+  // Both share the values above; CSS hides whichever isn't used.
+  const filterDropdowns = (
+    <>
+      <CategoryFilter
+        selectedCategories={selectedCategories}
+        onSelectedCategoriesChange={changeSelectedCategories}
+      />
+      <GenreFilter selectedGenres={selectedGenres} onSelectedGenresChange={changeSelectedGenres} />
+      <NeighborhoodFilter
+        selectedNeighborhoods={selectedNeighborhoods}
+        onSelectedNeighborhoodsChange={changeSelectedNeighborhoods}
+      />
+    </>
+  );
+
   return (
     <div className="app-layout" data-mobile-view={mobileView}>
       <SiteHeader mobileView={mobileView} onMobileViewChange={setMobileView}>
@@ -188,12 +211,11 @@ function App() {
           searchQuery={searchQuery}
           onSearchQueryChange={changeSearchQuery}
           headerSearchInputRef={headerSearchInputRef}
+          filterDropdowns={filterDropdowns}
+          filterPanelDropdownsRef={filterPanelDropdownsRef}
           selectedCategories={selectedCategories}
-          onSelectedCategoriesChange={changeSelectedCategories}
           selectedGenres={selectedGenres}
-          onSelectedGenresChange={changeSelectedGenres}
           selectedNeighborhoods={selectedNeighborhoods}
-          onSelectedNeighborhoodsChange={changeSelectedNeighborhoods}
           startDecade={startDecade}
           endDecade={endDecade}
           onDecadeRangeChange={changeDecadeRange}
@@ -211,6 +233,7 @@ function App() {
             legendRef={mapLegendRef}
           />
           <MapLegend ref={mapLegendRef} />
+          <FilterPanel dropdownsRef={filterPanelDropdownsRef}>{filterDropdowns}</FilterPanel>
           {/* key: a different place gives a fresh card, so focus moves into it again
               and its scroll position starts at the top. */}
           {selectedPlace && (

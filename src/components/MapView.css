@@ -160,3 +160,16 @@
   right: env(safe-area-inset-right);
   bottom: max(var(--map-covered-bottom, 0px), env(safe-area-inset-bottom));
 }
+
+/* Big screens: the filter panel takes the top left, so the zoom buttons' corner moves to the
+   bottom left. */
+@media (min-width: 901px) and (min-height: 501px) {
+  .maplibregl-ctrl-top-left {
+    top: auto;
+    bottom: 0;
+  }
+
+  .maplibregl-ctrl-top-left .maplibregl-ctrl-group {
+    margin: 0 0 16px 16px;
+  }
+}

@@ -19,7 +19,7 @@ interface FilterDropdownProps<Value extends string> {
   options: readonly FilterOption<Value>[];
   selectedValues: readonly Value[];
   onSelectedValuesChange: (nextSelectedValues: Value[]) => void;
-  // Button text when nothing is selected, e.g. "All places".
+  // Button text when nothing is selected, e.g. "All categories".
   allText: string;
   // Button text noun when several are selected, e.g. "categories" → "2 categories".
   pluralNoun: string;
@@ -120,7 +120,7 @@ function FilterDropdown<Value extends string>({
         {label}
       </span>
 
-      {/* Its name is the label + its own text, e.g. "Category, All places".
+      {/* Its name is the label + its own text, e.g. "Category, All categories".
           aria-expanded says whether the popover is open; aria-controls says which
           element it opens. */}
       <button

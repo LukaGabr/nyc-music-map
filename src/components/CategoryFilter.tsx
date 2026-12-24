@@ -27,7 +27,7 @@ function CategoryFilter({ selectedCategories, onSelectedCategoriesChange }: Cate
       options={CATEGORY_OPTIONS}
       selectedValues={selectedCategories}
       onSelectedValuesChange={onSelectedCategoriesChange}
-      allText="All places"
+      allText="All categories"
       pluralNoun="categories"
     />
   );
