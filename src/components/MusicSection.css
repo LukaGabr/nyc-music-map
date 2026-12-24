@@ -43,6 +43,25 @@
   }
 }
 
+/* Touch screens have no hover, so scrolling the card slides the record out instead: 12px over
+   the first 80px, following the finger. Like the card's header line, CSS-only; older browsers
+   leave the record at rest. The inner group moves here, because it never spins without hover,
+   so the outer group can still slide out when the card opens. */
+@supports (animation-timeline: scroll()) {
+  @media (hover: none) and (prefers-reduced-motion: no-preference) {
+    .music-section__spinning-record {
+      animation: music-section-scroll-out linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: 0 80px;
+    }
+  }
+}
+@keyframes music-section-scroll-out {
+  to {
+    transform: translateX(12px);
+  }
+}
+
 .music-section__title {
   margin-top: 4px;
   font-weight: 700;
